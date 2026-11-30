@@ -1,4 +1,4 @@
-# Contributing to BigPuzzleSDK
+# Contributing to Big Puzzle SDK
 
 ## Linking the Unity SDK to your repository
 

@@ -54,7 +54,7 @@
     <FindBigWalkInterop>
       <Output TaskParameter="Folder" PropertyName="FoundBigWalkInterop" />
     </FindBigWalkInterop>
-    <Error Condition="'$(FoundBigWalkInterop)' == ''" Text="Could not find Big Walk's BepInEx\interop folder (looked at the Steam default and in the r2modman and Thunderstore app profiles). Run the game once with BepInEx so it makes that folder, then set BigWalkInterop in BigPuzzleSDK.csproj (or build with -p:BigWalkInterop=&quot;path\to\BepInEx\interop&quot;)." />
+    <Error Condition="'$(FoundBigWalkInterop)' == ''" Text="Could not find Big Walk's BepInEx\interop folder (looked at the Steam default and in the r2modman, Thunderstore and Gale app profiles). Run the game once with BepInEx so it makes that folder, then set BigWalkInterop in BigPuzzleSDK.csproj (or build with -p:BigWalkInterop=&quot;path\to\BepInEx\interop&quot;)." />
     <Message Importance="high" Text="Big Walk interop not at the Steam default; using the newest mod manager profile: $(FoundBigWalkInterop)" />
     <ItemGroup>
       <Reference Include="$(FoundBigWalkInterop)\*.dll">
