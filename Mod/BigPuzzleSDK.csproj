@@ -36,6 +36,7 @@
         string[] roots = new string[] {
             Path.Combine(appData, "r2modmanPlus-local", "BigWalk", "profiles"),
             Path.Combine(appData, "Thunderstore Mod Manager", "DataFolder", "BigWalk", "profiles"),
+            Path.Combine(appData, "com.kesomannen.gale", "big-walk", "profiles"),
         };
         var profiles = new System.Collections.Generic.List<DirectoryInfo>();
         foreach (string root in roots) {
