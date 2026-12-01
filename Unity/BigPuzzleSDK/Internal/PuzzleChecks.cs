@@ -68,6 +68,14 @@ internal static class PuzzleChecks {
             list.Add("No collider on this object or its children, so it blocks nothing. Add colliders that cover the walls.");
         if (c is PuzzleGlass && c.GetComponentsInChildren<Collider>(true).Length == 0)
             list.Add("No collider, so players walk straight through. Add a Box Collider.");
+        if (c is PuzzleGlass) {
+            var glassSo = new SerializedObject(c);
+            SerializedProperty width = glassSo.FindProperty("frameWidth");
+            bool painted = glassSo.FindProperty("frameStyle").enumValueIndex == (int)PuzzleGlassFrame.Painted;
+            if (Bool(glassSo, "frame") && painted && width != null && width.floatValue <= 0f)
+                list.Add("Frame is on, but Frame Width is 0, so there is no frame.");
+        }
+        if (c is Renderer renderer) CheckGameMaterials(renderer, list);
 
         if (c is PuzzleTimer) {
             var so = new SerializedObject(c);
@@ -158,22 +166,45 @@ internal static class PuzzleChecks {
         return list;
     }
 
-    // A Puzzle rewards one gourd (one vice or one box, one pillow); a Tower holds gourds (10+ plinths)
+    // A Puzzle rewards one gourd (one vice or one box, one pillow) in each lobby size; a Tower holds gourds (10+ plinths).
+    // The counts leave out what a PuzzleHider switches off in that size, so a puzzle can hold one version per lobby size.
     private static void CheckPuzzleType(PuzzleSDK sdk, List<string> list) {
         SerializedProperty type = new SerializedObject(sdk).FindProperty("puzzleType");
         if (type == null) return;
         if (type.enumValueIndex == (int)PuzzleType.Puzzle) {
-            int vices = sdk.GetComponentsInChildren<PuzzleGourdVice>(true).Length;
-            int pillows = sdk.GetComponentsInChildren<PuzzlePillow>(true).Length;
-            int boxes = sdk.GetComponentsInChildren<PuzzleBox>(true).Length;
-            if (vices == 0 && boxes == 0) list.Add("Puzzle Type is Puzzle, so it needs a PuzzleGourdVice or a PuzzleBox to hold its gourd.");
-            else if (vices > 0 && boxes > 0) list.Add("This puzzle has both a PuzzleGourdVice and a PuzzleBox. A puzzle only has one gourd, so only the vice's gourd is used and the box stays empty. Remove one of them.");
-            else if (vices > 1) list.Add($"This puzzle has {vices} PuzzleGourdVices, but a puzzle only has one gourd. Keep one.");
-            if (pillows != 1) list.Add($"Puzzle Type is Puzzle, so it needs exactly one PuzzlePillow (it has {pillows}).");
+            var sizesOf = new Dictionary<string, List<int>>();   // each problem, and the lobby sizes that have it
+            for (int n = 2; n <= 4; n++) {
+                int vices = ShownIn<PuzzleGourdVice>(sdk, n);
+                int pillows = ShownIn<PuzzlePillow>(sdk, n);
+                int boxes = ShownIn<PuzzleBox>(sdk, n);
+                var problems = new List<string>();
+                if (vices == 0 && boxes == 0) problems.Add("Puzzle Type is Puzzle, so it needs a PuzzleGourdVice or a PuzzleBox to hold its gourd.");
+                else if (vices > 0 && boxes > 0) problems.Add("This puzzle has both a PuzzleGourdVice and a PuzzleBox. A puzzle only has one gourd, so only the vice's gourd is used and the box stays empty. Remove one of them.");
+                else if (vices > 1) problems.Add($"This puzzle has {vices} PuzzleGourdVices, but a puzzle only has one gourd. Keep one.");
+                if (pillows != 1) problems.Add($"Puzzle Type is Puzzle, so it needs exactly one PuzzlePillow (it has {pillows}).");
+                foreach (string problem in problems) {
+                    if (!sizesOf.TryGetValue(problem, out List<int> sizes)) sizesOf[problem] = sizes = new List<int>();
+                    sizes.Add(n);
+                }
+            }
+            foreach (var pair in sizesOf)
+                list.Add(pair.Value.Count == 3 ? pair.Key : $"In {string.Join(" and ", pair.Value)}-player lobbies: {pair.Key}");
         } else if (type.enumValueIndex == (int)PuzzleType.Tower) {
             int plinths = sdk.GetComponentsInChildren<PuzzleGourdPlinth>(true).Length;
             if (plinths < 10) list.Add($"Puzzle Type is Tower, so it needs at least 10 PuzzleGourdPlinths (it has {plinths}).");
         }
+    }
+
+    // How many T of the puzzle a lobby of n players keeps: no PuzzleHider on them or above them hides that size
+    private static int ShownIn<T>(PuzzleSDK sdk, int n) where T : Component {
+        int count = 0;
+        foreach (T c in sdk.GetComponentsInChildren<T>(true)) {
+            bool shown = true;
+            foreach (PuzzleHider h in c.GetComponentsInParent<PuzzleHider>(true))
+                if (!Bool(new SerializedObject(h), "show" + n)) shown = false;
+            if (shown) count++;
+        }
+        return count;
     }
 
     // ---- Event wiring ----
@@ -337,6 +368,44 @@ internal static class PuzzleChecks {
         foreach (var call in Calls(hold, "onPressed"))
             if (call.target is PuzzleGourdPlinth && seen.Contains(call.target))
                 list.Add($"The PuzzleButton's On Pressed also opens {Label(call.target)}. Leave it out: the Tower Button opens the plinths.");
+    }
+
+    // A renderer with Game Materials (BigPuzzleSDK/Materials). In-game the mod paints its mesh for each one
+    // that isn't glass, as GameMaterials.ApplyTo does: so the renderer needs a readable mesh.
+    private static void CheckGameMaterials(Renderer r, List<string> list) {
+        Material[] mats = r.sharedMaterials;
+        var looks = new string[mats.Length];   // per slot: what the mod paints its submesh with, or null
+        bool paints = false;
+        for (int i = 0; i < mats.Length; i++) {
+            if (!GameMaterialLooks.TryGetType(mats[i], out GameMaterialType type)) continue;
+            GameMaterialLook look = GameMaterialLooks.Of(type);
+            if (!look.paints) continue;
+            looks[i] = type + " " + GameMaterialLooks.PaintFor(look, mats[i].GetColor(GameMaterialLooks.ColorProperty));
+            paints = true;
+        }
+        if (!paints) return;
+        MeshFilter filter = r is MeshRenderer ? r.GetComponent<MeshFilter>() : null;
+        Mesh mesh = filter != null ? filter.sharedMesh : null;
+        if (mesh == null) {
+            list.Add("Game Materials other than glass need a Mesh Renderer with a mesh. In-game this renderer keeps the SDK's materials.");
+            return;
+        }
+        if (!mesh.isReadable) {
+            list.Add($"The mesh '{mesh.name}' isn't readable, so in-game it keeps the SDK's materials. Turn on Read/Write in its model's import settings.");
+            return;
+        }
+        // The mod paints each vertex once: a vertex that two submeshes with different paint share gets one of them
+        var owner = new string[mesh.vertexCount];
+        for (int s = 0; s < mats.Length && s < mesh.subMeshCount; s++) {
+            if (looks[s] == null) continue;
+            foreach (int v in mesh.GetIndices(s)) {
+                if (owner[v] != null && owner[v] != looks[s]) {
+                    list.Add($"The mesh '{mesh.name}' shares vertices between submeshes with different Game Materials, so their edges blend in-game. Turn off Weld Vertices in its model's import settings.");
+                    return;
+                }
+                owner[v] = looks[s];
+            }
+        }
     }
 
     private static bool Bool(SerializedObject so, string name) {
