@@ -62,6 +62,7 @@
       </Reference>
     </ItemGroup>
   </Target>
+
 	<ItemGroup>
 		<EmbeddedResource Include="DefaultTower.puzzlepack" LogicalName="BigPuzzleSDK.DefaultTower.puzzlepack" />
 	</ItemGroup>
@@ -71,5 +72,22 @@
     <Compile Include="..\Unity\BigPuzzleSDK\Internal\GameMaterialLooks.cs" Link="Shared\GameMaterialLooks.cs" />
     <Compile Include="..\Unity\BigPuzzleSDK\Internal\GlassFrames.cs" Link="Shared\GlassFrames.cs" />
   </ItemGroup>
+
+  <!-- Copy the built mod to the appropriate BepInEx plugins folder using `dotnet build <SLN_FILE> -c Deploy` -->
+  <Target Name="CopyModToPlugins" AfterTargets="Build" Condition="'$(Configuration)' == 'Deploy'">
+    <PropertyGroup>
+      <!-- Use FoundBigWalkInterop if the task ran; otherwise fall back to BigWalkInterop -->
+      <ResolvedInteropDir Condition="'$(FoundBigWalkInterop)' != ''">$(FoundBigWalkInterop)</ResolvedInteropDir>
+      <ResolvedInteropDir Condition="'$(ResolvedInteropDir)' == ''">$(BigWalkInterop)</ResolvedInteropDir>
+
+      <!-- Normalize "...\BepInEx\interop\..\plugins" into "...\BepInEx\plugins" -->
+      <BigWalkPluginsDir>$([System.IO.Path]::GetFullPath('$(ResolvedInteropDir)\..\plugins'))</BigWalkPluginsDir>
+    </PropertyGroup>
+
+    <!-- Only copy if a valid profile folder was actually found -->
+    <Warning Text="Copying $(TargetFileName) to $(BigWalkPluginsDir)" Condition="'$(BigWalkPluginsDir)' != ''" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BigWalkPluginsDir)" SkipUnchangedFiles="true" Condition="'$(BigWalkPluginsDir)' != ''" />
+    <Warning Text="Could not find an active Big Walk BepInEx profile to copy $(TargetFileName)." Condition="'$(BigWalkPluginsDir)' == ''" />
+  </Target>
 
 </Project>

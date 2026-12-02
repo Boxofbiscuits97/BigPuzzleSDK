@@ -23,3 +23,17 @@ Windows has a very useful feature for linking folders between two different loca
 
 4. If done correct, you should see a sort of shortcut folder in your Unity projects Assets folder appear which will now work as if the files were actually there
     - This now allows us to edit the unity package files for the SDK both inside of our Unity project or directly from the Github repository and their changes will stay identical
+
+## Building Source
+
+Assure you are at the root folder of the repository called `\BigPuzzleSDK\`
+
+You may build source locally in the repo to `\Mod\bin\Debug\` with:
+```sh
+dotnet build .\Mod\BigSDKEditorMod.sln
+```
+
+If you want the build to automatically placed in the root of your plugins folder, change the configuration to `Deploy`:
+```sh
+dotnet build .\Mod\BigSDKEditorMod.sln -c Deploy
+```
