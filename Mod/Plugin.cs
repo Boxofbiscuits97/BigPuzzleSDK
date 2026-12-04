@@ -32,7 +32,7 @@ namespace BigPuzzleSDK {
         internal static ManualLogSource log;
 
         // Puzzle creators put the puzzles they are testing in BepInEx/plugins/BigPuzzleSDK. Packs there are
-        // "dev puzzles": the creator keys (Ctrl+F1 teleport, Ctrl+F2 reload) work on them and only on them.
+        // "dev puzzles": the creator keys (Ctrl+F1 teleport, Ctrl+F2 reload, Ctrl+F3 clear saved data and reload) work on them and only on them.
         // A puzzle installed by a mod manager is never in this folder, so players never get the keys.
         internal static string DevFolder { get { return Path.Combine(Paths.PluginPath, "BigPuzzleSDK"); } }
         private static readonly HashSet<Type> registered = new HashSet<Type>();
@@ -238,6 +238,17 @@ namespace BigPuzzleSDK {
                     ReloadChannel.Announce();
                 } else {
                     Plugin.log.LogInfo("[Puzzle] Ctrl+F2: only the host can reload the puzzles.");
+                }
+            }
+            // Ctrl+F3: the same, but the saved progress of the puzzles is thrown away first, so they start from scratch
+            if (dev && UnityEngine.Input.GetKeyDown(KeyCode.F3)) {
+                if (SyncedValue.IsHost || !NetworkClient.active) {
+                    PuzzleSave.ClearSaved();
+                    PuzzleLibrary.Scan();
+                    LoadPuzzle();
+                    ReloadChannel.Announce();
+                } else {
+                    Plugin.log.LogInfo("[Puzzle] Ctrl+F3: only the host can clear the saved puzzle data.");
                 }
             }
             // Other players: the host reloaded
@@ -2315,7 +2326,7 @@ namespace BigPuzzleSDK {
             Plugin.log.LogInfo($"[Puzzle] Read {packs.Count} puzzle pack(s) in {stopwatch.Elapsed.TotalMilliseconds:F0} ms");
             if (!reportedDev && HasDevPuzzles) {
                 reportedDev = true;
-                Plugin.log.LogInfo("[Puzzle] Creator tools on (a puzzle is in the BigPuzzleSDK folder): Host > PUZZLE SDK starts a test session. Ctrl+F1 teleports to it, Ctrl+F2 reloads, Ctrl+F4 spawns a test player, F1 to F4 take control of body 1 to 4.");
+                Plugin.log.LogInfo("[Puzzle] Creator tools on (a puzzle is in the BigPuzzleSDK folder): Host > PUZZLE SDK starts a test session. Ctrl+F1 teleports to it, Ctrl+F2 reloads, Ctrl+F3 clears the saved puzzle data and reloads, Ctrl+F4 spawns a test player, F1 to F4 take control of body 1 to 4.");
             }
         }
 

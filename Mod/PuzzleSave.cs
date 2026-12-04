@@ -135,6 +135,23 @@ internal static class PuzzleSave {
         reloadSnapshot = Capture();
     }
 
+    // Ctrl+F3: forget everything saved for the puzzles of this game save (the file too), so the next build starts them fresh
+    internal static void ClearSaved() {
+        try {
+            string uid = CurrentUid();
+            if (uid != null) {
+                string file = FileFor(uid);
+                if (File.Exists(file)) File.Delete(file);
+            }
+            reloadSnapshot = null;
+            entries = null;
+            entriesUid = null;
+            Plugin.log.LogInfo("[Save] cleared the saved puzzle progress");
+        } catch (Exception ex) {
+            Plugin.log.LogWarning($"[Save] could not clear the saved puzzle progress: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
     // Step 1, straight after the puzzles are built (before their first frame): won puzzles start
     // won, their vices open and empty
     internal static void ApplyBuilt() {
