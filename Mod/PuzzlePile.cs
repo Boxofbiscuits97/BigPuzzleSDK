@@ -8,7 +8,7 @@ namespace BigPuzzleSDK {
 // tile twice. Every tile counts the same, so with ten triangles and one circle a display will most likely get a
 // triangle. A picture only repeats when the puzzle really has more than one tile of it. If the pile runs out, the
 // extra displays stay blank and the extra speakers stay silent (and the puzzle can't be solved).
-// A display with Random On Start unticked takes no tile and is never blanked by the puzzle.
+// A display with Random On Start unticked takes no tile. A display with Clear On Stop unticked is not blanked when the puzzle stops.
 // Only the host deals; everyone else follows what the host's displays and speakers show.
 internal static class PuzzlePile {
     private static void Shuffle<T>(List<T> list) {
@@ -18,17 +18,17 @@ internal static class PuzzlePile {
         }
     }
 
-    private static List<PuzzleDisplay> DisplaysOf(int root) {
+    private static List<PuzzleDisplay> DisplaysOf(int root, System.Func<PuzzleDisplay, bool> only = null) {
         var list = new List<PuzzleDisplay>();
         foreach (PuzzleDisplay d in PuzzleDisplay.all)
-            if (d != null && d.transform.root.GetInstanceID() == root && !d.CopiesAnother && d.RandomOnStart) list.Add(d);
+            if (d != null && d.transform.root.GetInstanceID() == root && !d.CopiesAnother && d.RandomOnStart && (only == null || only(d))) list.Add(d);
         return list;
     }
 
     // Every flap that takes a tile: a display with three flaps counts three times
-    private static List<KeyValuePair<PuzzleDisplay, int>> FlapsOf(int root) {
+    private static List<KeyValuePair<PuzzleDisplay, int>> FlapsOf(int root, System.Func<PuzzleDisplay, bool> only = null) {
         var list = new List<KeyValuePair<PuzzleDisplay, int>>();
-        foreach (PuzzleDisplay d in DisplaysOf(root))
+        foreach (PuzzleDisplay d in DisplaysOf(root, only))
             for (int i = 0; i < d.FlapCount; i++) list.Add(new KeyValuePair<PuzzleDisplay, int>(d, i));
         return list;
     }
@@ -48,15 +48,15 @@ internal static class PuzzlePile {
         return true;
     }
 
-    // Host only. Deals the pile out.
-    internal static void Deal(Transform puzzle) {
+    // Host only. Every display (that takes a tile) gets new random pictures from the puzzle's tiles, as the start does: never the same tile twice.
+    // 'only' limits it to some of the displays.
+    internal static void DealDisplays(Transform puzzle, System.Func<PuzzleDisplay, bool> only = null) {
         if (!PuzzleSDK.IsHost || puzzle == null) return;
         int root = puzzle.root.GetInstanceID();
-
         var tiles = new List<PuzzlePegTile>();
         foreach (PuzzlePegTile t in PuzzlePegTile.all)
             if (t != null && t.transform.root.GetInstanceID() == root && t.Image >= 1) tiles.Add(t);
-        List<KeyValuePair<PuzzleDisplay, int>> flaps = FlapsOf(root);
+        List<KeyValuePair<PuzzleDisplay, int>> flaps = FlapsOf(root, only);
         Shuffle(tiles);
         for (int i = 0; i < flaps.Count; i++) {
             if (i < tiles.Count) flaps[i].Key.ShowTile(tiles[i], flaps[i].Value);
@@ -64,6 +64,36 @@ internal static class PuzzlePile {
         }
         if (flaps.Count > tiles.Count)
             Plugin.log.LogWarning($"[PuzzlePile] '{puzzle.root.name}': {tiles.Count} tile(s) for {flaps.Count} display flap(s), so {flaps.Count - tiles.Count} flap(s) stay blank and the puzzle can't be solved.");
+    }
+
+    // Host only. One display gets new random pictures from the puzzle's tiles, leaving out the pictures the puzzle's other displays are showing.
+    internal static void DealDisplay(PuzzleDisplay display) {
+        if (!PuzzleSDK.IsHost || display == null || display.CopiesAnother) return;
+        int root = display.transform.root.GetInstanceID();
+        var taken = new HashSet<long>();
+        foreach (PuzzleDisplay d in PuzzleDisplay.all) {
+            if (d == null || d == display || d.CopiesAnother || d.transform.root.GetInstanceID() != root) continue;
+            for (int i = 0; i < d.FlapCount; i++) if (d.ImageAt(i) >= 1) taken.Add(PictureKey(d.ImageSetAt(i), d.ImageAt(i)));
+        }
+        var tiles = new List<PuzzlePegTile>();
+        foreach (PuzzlePegTile t in PuzzlePegTile.all)
+            if (t != null && t.transform.root.GetInstanceID() == root && t.Image >= 1 && !taken.Contains(PictureKey((PuzzleImageSet)(int)t.ImageSet, t.Image))) tiles.Add(t);
+        Shuffle(tiles);
+        for (int i = 0; i < display.FlapCount; i++) {
+            if (i < tiles.Count) display.ShowTile(tiles[i], i); else display.ShowBlank(i);
+        }
+        if (display.FlapCount > tiles.Count)
+            Plugin.log.LogWarning($"[PuzzlePile] '{display.name}': only {tiles.Count} unused tile(s) for {display.FlapCount} flap(s), so the rest stay blank.");
+    }
+
+    private static long PictureKey(PuzzleImageSet set, int image) { return ((long)(int)set << 32) | (uint)image; }
+
+    // Host only. Deals the pile out.
+    internal static void Deal(Transform puzzle) {
+        if (!PuzzleSDK.IsHost || puzzle == null) return;
+        int root = puzzle.root.GetInstanceID();
+
+        DealDisplays(puzzle);
 
         var pegs = new List<PuzzleSoundPeg>();
         foreach (PuzzleVanillaCopy c in PuzzleVanillaCopy.all)
@@ -81,7 +111,8 @@ internal static class PuzzlePile {
     internal static void Clear(Transform puzzle) {
         if (!PuzzleSDK.IsHost || puzzle == null) return;
         int root = puzzle.root.GetInstanceID();
-        foreach (PuzzleDisplay d in DisplaysOf(root)) d.ShowBlank();
+        foreach (PuzzleDisplay d in PuzzleDisplay.all)
+            if (d != null && d.transform.root.GetInstanceID() == root && !d.CopiesAnother && d.ClearOnStop) d.ShowBlank();
         foreach (PuzzleSoundPegAnswer a in SpeakersOf(root)) a.Silence();
     }
 }

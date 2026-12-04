@@ -40,6 +40,30 @@ internal static partial class PreviewTable {
             new Part("GourdMonument_tower_1slot", 1104, new V3(0f, 0f, 0f), new Q(-0.706983f, 0f, 0f, 0.70723f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // GourdMonument_tower_1slot (1)
             new Part("GourdMonument_flap", 948, new V3(0f, 0.828068f, -0.240397f), new Q(-0.55557f, 0f, 0f, 0.83147f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.Glass }),   // GourdPin/AnimatingParts/GourdMonument_flap (1)
         }),
+        new Template("PuzzleGourdPlinth Four", new V3(1f, 1f, 1f), new Part[] {
+            new Part("GourdMonument_tower_4slot", 4925, new V3(-0.899987f, 0f, 1.000009f), new Q(-0.706983f, 0f, 0f, 0.70723f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor, Kind.VertexColor }),   // GourdMonument/GourdMonument_tower_4slot
+            new Part("GourdMonument_flap", 948, new V3(0.900013f, 0.98f, -4.470005f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // Slots/GourdPin/AnimatingParts/GourdMonument_flap (1)
+            new Part("GourdMonument_flap", 948, new V3(0.299998f, 0.98f, -4.469988f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // Slots/GourdPin (1)/AnimatingParts/GourdMonument_flap (1)
+            new Part("GourdMonument_flap", 948, new V3(-0.300005f, 0.98f, -4.469998f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // Slots/GourdPin (2)/AnimatingParts/GourdMonument_flap (1)
+            new Part("GourdMonument_flap", 948, new V3(-0.900009f, 0.98f, -4.470009f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // Slots/GourdPin (3)/AnimatingParts/GourdMonument_flap (1)
+        }),
+        new Template("PuzzleGourdPlinth Five", new V3(1f, 1f, 1f), new Part[] {
+            new Part("GourdMonument_tower_5slot", 6334, new V3(0f, 0f, 0f), new Q(-0.701714f, 0.08619f, 0.08616f, 0.701959f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor, Kind.VertexColor }),   // GourdMonument/GourdMonument_tower_5slot
+            new Part("GourdMonument_flap", 948, new V3(1.323304f, 0.979996f, -5.307518f), new Q(-0.701836f, -0.086175f, -0.086175f, 0.701836f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // Slots/Slot1/GourdPin/AnimatingParts/GourdMonument_flap (1)
+            new Part("GourdMonument_flap", 948, new V3(0.666631f, 0.979996f, -5.429228f), new Q(-0.705788f, -0.043168f, -0.043168f, 0.705788f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // Slots/Slot2/GourdPin (1)/AnimatingParts/GourdMonument_flap (1)
+            new Part("GourdMonument_flap", 948, new V3(0.000002f, 0.979996f, -5.469994f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // Slots/Slot3/GourdPin (2)/AnimatingParts/GourdMonument_flap (1)
+            new Part("GourdMonument_flap", 948, new V3(-0.666633f, 0.979996f, -5.429228f), new Q(-0.705788f, 0.043168f, 0.043168f, 0.705788f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // Slots/Slot4/GourdPin (3)/AnimatingParts/GourdMonument_flap (1)
+            new Part("GourdMonument_flap", 948, new V3(-1.323316f, 0.979996f, -5.307524f), new Q(-0.701836f, 0.086175f, 0.086175f, 0.701836f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // Slots/Slot5/GourdPin (4)/AnimatingParts/GourdMonument_flap (1)
+        }),
+        new Template("PuzzleGourdPlinth Six", new V3(1f, 1f, 1f), new Part[] {
+            new Part("GourdMonument_tower_6slot", 7382, new V3(1.500006f, -0.450005f, -1.699995f), new Q(0f, -0.707107f, -0.707107f, -0f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor, Kind.VertexColor }),   // GourdMonument/GourdMonument_tower_6slot
+            new Part("GourdMonument_flap", 948, new V3(-1.500009f, 0.529999f, 3.769993f), new Q(0f, 0.707107f, 0.707107f, 0f), new V3(1.000001f, 1.000001f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // GourdPin/AnimatingParts/GourdMonument_flap (1)
+            new Part("GourdMonument_flap", 948, new V3(-0.900009f, 0.529999f, 3.769991f), new Q(0f, 0.707107f, 0.707107f, 0f), new V3(1.000001f, 1.000001f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // GourdPin (1)/AnimatingParts/GourdMonument_flap (1)
+            new Part("GourdMonument_flap", 948, new V3(-0.300011f, 0.529999f, 3.769991f), new Q(0f, 0.707107f, 0.707107f, 0f), new V3(1.000001f, 1.000001f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // GourdPin (2)/AnimatingParts/GourdMonument_flap (1)
+            new Part("GourdMonument_flap", 948, new V3(0.300011f, 0.529999f, 3.77001f), new Q(0f, 0.707107f, 0.707107f, 0f), new V3(1.000001f, 1.000001f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // GourdPin (3)/AnimatingParts/GourdMonument_flap (1)
+            new Part("GourdMonument_flap", 948, new V3(0.900011f, 0.529999f, 3.770009f), new Q(0f, 0.707107f, 0.707107f, 0f), new V3(1.000001f, 1.000001f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // GourdPin (4)/AnimatingParts/GourdMonument_flap (1)
+            new Part("GourdMonument_flap", 948, new V3(1.500009f, 0.529999f, 3.770009f), new Q(0f, 0.707107f, 0.707107f, 0f), new V3(1.000001f, 1.000001f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // GourdPin (5)/AnimatingParts/GourdMonument_flap (1)
+        }),
         new Template("PuzzleGourdVice", new V3(1f, 1f, 1f), new Part[] {
             new Part("Cylinder", 216, new V3(0f, 0.181f, 0.684f), new Q(-0.505122f, 0.494825f, -0.494825f, 0.505122f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // AnimatingParts/vice/Cylinder
             new Part("vice-arm", 293, new V3(0f, 0f, 0.01f), new Q(-0.706983f, 0f, 0f, 0.70723f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // AnimatingParts/vice/vice-arm
@@ -179,6 +203,47 @@ internal static partial class PreviewTable {
             new Part("splitflap_flap", 76, new V3(-2f, 0f, 0f), new Q(0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // SplitFlapGlyph/splitflap_flapLower
             new Part("splitflap_flap", 76, new V3(-2f, 0f, 0f), new Q(-0.766044f, -8.62661e-17f, -8.62661e-17f, 0.642788f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // SplitFlapGlyph/splitflap_flapRear
         }),
+        new Template("PuzzleDisplay StaticOne", new V3(0.7f, 0.7f, 0.7f), new Part[] {
+            new Part("PegMasterSequence_1slot", 357, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // PegMasterSequence
+            new Part("PegMasterSequence_tile", 48, new V3(4.26833e-05f, 0f, 0.0800039f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+        }),
+        new Template("PuzzleDisplay StaticOne Marker", new V3(0.7f, 0.7f, 0.7f), new Part[] {
+            new Part("PegMasterSequence_1slot", 357, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // PegMasterSequence
+            new Part("PegMasterSequence_tile", 48, new V3(4.26833e-05f, 0f, 0.0800039f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+            new Part("PegBoard_startmarker", 408, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // StartMarker
+        }),
+        new Template("PuzzleDisplay StaticFour", new V3(0.7f, 0.7f, 0.7f), new Part[] {
+            new Part("PegMasterSequence_4slot", 687, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // PegMasterSequence
+            new Part("PegMasterSequence_tile", 48, new V3(0f, 0f, 0.08f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+            new Part("PegMasterSequence_tile", 48, new V3(-0.55f, 0f, 0.08f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+            new Part("PegMasterSequence_tile", 48, new V3(-1.10001f, 0f, 0.0800001f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+            new Part("PegMasterSequence_tile", 48, new V3(-1.65f, 0f, 0.08f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile (added)
+        }),
+        new Template("PuzzleDisplay StaticFour Marker", new V3(0.7f, 0.7f, 0.7f), new Part[] {
+            new Part("PegMasterSequence_4slot", 687, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // PegMasterSequence
+            new Part("PegMasterSequence_tile", 48, new V3(0f, 0f, 0.08f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+            new Part("PegMasterSequence_tile", 48, new V3(-0.55f, 0f, 0.08f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+            new Part("PegMasterSequence_tile", 48, new V3(-1.10001f, 0f, 0.0800001f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+            new Part("PegMasterSequence_tile", 48, new V3(-1.65f, 0f, 0.08f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile (added)
+            new Part("PegBoard_startmarker", 408, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // StartMarker
+        }),
+        new Template("PuzzleDisplay StaticFive", new V3(0.7f, 0.7f, 0.7f), new Part[] {
+            new Part("PegMasterSequence_5slot", 792, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // PegMasterSequence
+            new Part("PegMasterSequence_tile", 48, new V3(6.72611e-06f, 3.17667e-06f, 0.0800017f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+            new Part("PegMasterSequence_tile", 48, new V3(-0.550016f, -5.51733e-06f, 0.0800104f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+            new Part("PegMasterSequence_tile", 48, new V3(-1.1f, -1.09357e-06f, 0.080006f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+            new Part("PegMasterSequence_tile", 48, new V3(-1.65001f, -2.27692e-06f, 0.0800072f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+            new Part("PegMasterSequence_tile", 48, new V3(-2.2f, 0f, 0.0800059f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+        }),
+        new Template("PuzzleDisplay StaticFive Marker", new V3(0.7f, 0.7f, 0.7f), new Part[] {
+            new Part("PegMasterSequence_5slot", 792, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // PegMasterSequence
+            new Part("PegMasterSequence_tile", 48, new V3(6.72611e-06f, 3.17667e-06f, 0.0800017f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+            new Part("PegMasterSequence_tile", 48, new V3(-0.550016f, -5.51733e-06f, 0.0800104f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+            new Part("PegMasterSequence_tile", 48, new V3(-1.1f, -1.09357e-06f, 0.080006f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+            new Part("PegMasterSequence_tile", 48, new V3(-1.65001f, -2.27692e-06f, 0.0800072f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+            new Part("PegMasterSequence_tile", 48, new V3(-2.2f, 0f, 0.0800059f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.PegTileFace }),   // pegtile
+            new Part("PegBoard_startmarker", 408, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // StartMarker
+        }),
         new Template("PuzzleTimer", new V3(1f, 1f, 1f), new Part[] {
             new Part("#text", 0, new V3(0f, 0f, 0.108606f), new Q(0f, 1f, 0f, 6.12323e-17f), new V3(4.722f, 4.722f, 4.722f), new Kind[0]),   // sizer/textBack
             new Part("#cube", 24, new V3(0f, 0f, 0f), new Q(0f, 0f, 0f, 1f), new V3(3.92398f, 1.5677f, 0.21249f), new[] { Kind.Screen }),   // sizer/Cube
@@ -215,13 +280,24 @@ internal static partial class PreviewTable {
         new Template("PuzzleLight Circle", new V3(1f, 1f, 1f), new Part[] {
             new Part("TrainLightFlood", 422, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // 
         }),
+        new Template("PuzzleLight TrainBrake", new V3(1f, 1f, 1f), new Part[] {
+            new Part("TrainLightBrake", 292, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // TrainLightBrake
+        }),
+        new Template("PuzzleLight TrainHead", new V3(1f, 1f, 1f), new Part[] {
+            new Part("TrainLightHead", 422, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // TrainLightHead
+        }),
+        new Template("PuzzleLight TrainTail", new V3(1f, 1f, 1f), new Part[] {
+            new Part("TrainLightTail", 295, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // TrainLightTail
+        }),
+        new Template("PuzzleLight LiveSpecial", new V3(1f, 1f, 1f), new Part[] {
+            new Part("LiveSignal_EndingGate", 789, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // LiveSignal/LiveSignal_EndingGate
+        }),
         new Template("PuzzleLight Ring", new V3(1f, 1f, 1f), new Part[] {
             new Part("BezierCircle.001", 674, new V3(0f, 0f, 0f), new Q(-0.706983f, 0f, 0f, 0.70723f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // Lamp_Fluoro
         }),
+        // only the scope: the stand and the swivel are separate objects in the scene
         new Template("PuzzleTelescope", new V3(1f, 1f, 1f), new Part[] {
-            new Part("telescope_swivel_lv", 228, new V3(0f, 0f, 0f), new Q(0.5f, -0.5f, -0.5f, -0.5f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // swiveler/telescope_swivel_lv
-            new Part("telescope_scope_lv", 951, new V3(-1.15907e-16f, 0.522f, -2.57366e-32f), new Q(0.550266f, -0.44408f, -0.550266f, -0.44408f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // swiveler/telescope_swivel_lv/telescope_scope_lv
-            new Part("telescope_base_lv", 108, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // telescope_lobbyvision
+            new Part("telescope_scope_lv", 951, new V3(0f, 0f, 0f), new Q(0f, 0f, 0f, 1f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // swiveler/telescope_swivel_lv/telescope_scope_lv
         }),
         // The pillow keeps its own upright turn (270 on X, like the game's); the mod copies it the same way
         new Template("PuzzlePillow", new V3(1f, 1f, 1f), new Part[] {
@@ -296,9 +372,7 @@ internal static partial class PreviewTable {
             new Part("ConductorLight", 1334, new V3(0f, 0f, 0f), new Q(0f, 0f, 0f, 1f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // conductorLight
         }),
         new Template("PuzzleTelescope Normal", new V3(1f, 1f, 1f), new Part[] {
-            new Part("telescope_base", 108, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // telescope
-            new Part("telescope_swivel", 228, new V3(0f, 0f, 0f), new Q(-0.704007f, 0.0661392f, 0.0661392f, 0.704007f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // swivler/telescope_swivel
-            new Part("telescope_scope", 960, new V3(-2.15877e-17f, 0.522f, -1.13879e-16f), new Q(-0.702715f, 0.0662603f, 0.0660178f, 0.705296f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // swivler/telescope_swivel/telescope_scope
+            new Part("telescope_scope", 960, new V3(0f, 0f, 0f), new Q(0f, 0f, 0f, 1f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // swivler/telescope_swivel/telescope_scope
         }),
         new Template("PuzzleProgressBar Spiral", new V3(1f, 1f, 1f), new Part[] {
             new Part("progressbar_spiral", 3978, new V3(0f, 1f, 0f), new Q(-0.706983f, 0f, 0f, 0.70723f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.Screen }),   // progressbar_spiral
@@ -464,10 +538,114 @@ internal static partial class PreviewTable {
             new Part("left_hand_mesh", 661, new V3(-0.3501f, 0.0178f, 0f), new Q(-0.499997f, 0.500003f, 0.499998f, 0.500002f), new V3(0.5292f, 0.5292f, 0.5292f), new[] { Kind.CorpseTorso }),   // Kernal/deadLimbs/left_hand_mesh
             new Part("right_hand_mesh", 672, new V3(0.3502f, 0.0178f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(0.5292f, 0.5292f, 0.5292f), new[] { Kind.CorpseTorso }),   // Kernal/deadLimbs/right_hand_mesh
         }),
+        // ---- Keys and the player picker ----
+        new Template("PuzzleKeyDispenser", new V3(1f, 1f, 1f), new Part[] {
+            new Part("Key_Base", 1739, new V3(0.000003f, 0f, -0.000003f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // KeyStoneAnimator/KeyStoneHome/BigKeyProp/Kernal/keyBigProp/Key_Base
+            new Part("Key_Blank", 313, new V3(0.176762f, -0.176773f, 0.000003f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // KeyStoneAnimator/KeyStoneHome/BigKeyProp/Kernal/KeyBlankCover/Key_BlankSegment
+            new Part("Key_Blank_Extra", 24, new V3(0.127308f, -0.127281f, -0.000006f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // KeyStoneAnimator/KeyStoneHome/BigKeyProp/Kernal/KeyBlankCover/Key_Blank_Extra
+            new Part("Key_Blank", 313, new V3(0.226276f, -0.226273f, -0.000002f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // KeyStoneAnimator/KeyStoneHome/BigKeyProp/Kernal/KeyBlankCover (1)/Key_BlankSegment
+            new Part("Key_Blank", 313, new V3(0.275789f, -0.275772f, -0.000008f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // KeyStoneAnimator/KeyStoneHome/BigKeyProp/Kernal/KeyBlankCover (2)/Key_BlankSegment
+            new Part("Key_Blank", 313, new V3(0.325246f, -0.325271f, 0.000009f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // KeyStoneAnimator/KeyStoneHome/BigKeyProp/Kernal/KeyBlankCover (3)/Key_BlankSegment
+            new Part("Key_Blank", 313, new V3(0.37476f, -0.374764f, 0.000004f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // KeyStoneAnimator/KeyStoneHome/BigKeyProp/Kernal/KeyBlankCover (4)/Key_BlankSegment
+            new Part("Key_Blank_Tip", 60, new V3(0.381858f, -0.381836f, -0.000005f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // KeyStoneAnimator/KeyStoneHome/BigKeyProp/Kernal/KeyBlankCover (4)/Key_BlankSegment/Key_Blank_Tip
+            new Part("GourdMonument_tower_booth", 814, new V3(3.2f, -0.499999f, 0f), new Q(0.5f, -0.5f, -0.5f, -0.5f), new V3(1f, 1f, 1f), new[] { Kind.Tinted, Kind.VertexColor }),   // the stone the key is lodged in
+        }),
+        new Template("PuzzleKeyDispenser Big", new V3(1f, 1f, 1f), new Part[] {
+            new Part("placeholderBlackKey", 1740, new V3(0.000003f, 0f, -0.000003f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.KeyTinted }),
+            new Part("GourdMonument_tower_booth", 814, new V3(3.2f, -0.499999f, 0f), new Q(0.5f, -0.5f, -0.5f, -0.5f), new V3(1f, 1f, 1f), new[] { Kind.Tinted, Kind.VertexColor }),
+        }),
+        new Template("PuzzleKeyDispenser Small", new V3(1f, 1f, 1f), new Part[] {
+            new Part("Key_Base", 1739, new V3(-0.127276f, 0.127279f, -0.000003f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // KeyStoneAnimator/KeyStoneHome/BigKeyProp/Kernal/keyBigProp/Key_Base
+            new Part("Key_Blank", 313, new V3(0.049483f, -0.049494f, 0.000003f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // KeyStoneAnimator/KeyStoneHome/BigKeyProp/Kernal/KeyBlankCover/Key_BlankSegment
+            new Part("Key_Blank_Extra", 24, new V3(0.000029f, -0.000002f, -0.000006f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // KeyStoneAnimator/KeyStoneHome/BigKeyProp/Kernal/KeyBlankCover/Key_Blank_Extra
+            new Part("Key_Blank", 313, new V3(0.098997f, -0.098994f, -0.000002f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // KeyStoneAnimator/KeyStoneHome/BigKeyProp/Kernal/KeyBlankCover (1)/Key_BlankSegment
+            new Part("Key_Blank", 313, new V3(0.148510f, -0.148493f, -0.000008f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // KeyStoneAnimator/KeyStoneHome/BigKeyProp/Kernal/KeyBlankCover (2)/Key_BlankSegment
+            new Part("Key_Blank", 313, new V3(0.197967f, -0.197992f, 0.000009f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // KeyStoneAnimator/KeyStoneHome/BigKeyProp/Kernal/KeyBlankCover (3)/Key_BlankSegment
+            new Part("Key_Blank", 313, new V3(0.247481f, -0.247485f, 0.000004f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // KeyStoneAnimator/KeyStoneHome/BigKeyProp/Kernal/KeyBlankCover (4)/Key_BlankSegment
+            new Part("Key_Blank_Tip", 60, new V3(0.254579f, -0.254557f, -0.000005f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // KeyStoneAnimator/KeyStoneHome/BigKeyProp/Kernal/KeyBlankCover (4)/Key_BlankSegment/Key_Blank_Tip
+            new Part("GourdMonument_blacktower_booth", 615, new V3(2.34502f, -0.65f, 0f), new Q(0.5f, -0.5f, -0.5f, -0.5f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // the small stone
+        }),
+        new Template("PuzzleKeyDispenser Small Big", new V3(1f, 1f, 1f), new Part[] {
+            new Part("placeholderBlackKey", 1740, new V3(0.000003f, 0f, -0.000003f), new Q(-0.270598f, 0.653282f, -0.653282f, 0.270598f), new V3(1f, 1f, 1f), new[] { Kind.KeyTinted }),
+            new Part("GourdMonument_blacktower_booth", 615, new V3(2.34502f, -0.65f, 0f), new Q(0.5f, -0.5f, -0.5f, -0.5f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // the small stone
+        }),
+        new Template("PuzzleKeyDispenser Screw", new V3(1f, 1f, 1f), new Part[] {
+            new Part("OverflowBuilding_Screw", 1788, new V3(0f, 1.3f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),
+            new Part("Key_Base", 1739, new V3(-0.000002f, 0.000002f, -0.000003f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),
+            new Part("Key_Blank", 313, new V3(0.000008f, 0.249987f, 0.000003f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),
+            new Part("Key_Blank_Extra", 24, new V3(-0.000019f, 0.180022f, -0.000006f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),
+            new Part("Key_Blank", 313, new V3(-0.000002f, 0.32f, -0.000002f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),
+            new Part("Key_Blank", 313, new V3(-0.000012f, 0.390013f, -0.000008f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),
+            new Part("Key_Blank", 313, new V3(0.000018f, 0.459985f, 0.000009f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),
+            new Part("Key_Blank", 313, new V3(0.000003f, 0.529994f, 0.000004f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),
+            new Part("Key_Blank_Tip", 60, new V3(-0.000016f, 0.540013f, -0.000005f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),
+        }),
+        new Template("PuzzleKeyDispenser Screw Big", new V3(1f, 1f, 1f), new Part[] {
+            new Part("OverflowBuilding_Screw", 1788, new V3(0f, 1.3f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),
+            new Part("placeholderBlackKey", 1740, new V3(-0.000002f, 0.000002f, -0.000003f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.KeyTinted }),
+        }),
+        new Template("PuzzleKeyCutter", new V3(1f, 1f, 1f), new Part[] {
+            new Part("CuttingStation_barrel", 1062, new V3(0.000017f, 0.5f, -0.019983f), new Q(0f, 0f, 0f, 1f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // AnimatingParts/BarrelRotater/CuttingStation_barrel (1)
+            new Part("CuttingStation_doors", 96, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.Tinted }),   // AnimatingParts/CuttingStation_doors (1)
+            new Part("CuttingWheel_axle", 168, new V3(0.010013f, 0.300003f, 0.000005f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // AnimatingParts/RaiseLowerer/CuttingWheelAxle (1)
+            new Part("CuttingWheel", 448, new V3(0.000018f, 0.300003f, -0.11999f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // AnimatingParts/RaiseLowerer/CuttingWheelLateralAdjust/BladeAssembly/CuttingWheel (1)
+            new Part("CuttingWheel_guard", 242, new V3(0.000018f, 0.300003f, -0.11999f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // AnimatingParts/RaiseLowerer/CuttingWheelLateralAdjust/BladeAssembly/CuttingWheel_guard
+            new Part("Spotlight_Hinge", 300, new V3(-0.149375f, 0.646797f, -0.155885f), new Q(0.313455f, 0.21984f, 0.920769f, -0.07484f), new V3(0.25f, 0.25f, 0.25f), new[] { Kind.VertexColor }),   // AnimatingParts/Lamp_Spotlight/Spotlight_Hinge
+            new Part("Spotlight_Lamp", 1314, new V3(-0.149375f, 0.646797f, -0.155885f), new Q(0.313434f, 0.220107f, 0.920705f, -0.074931f), new V3(0.25f, 0.25f, 0.25f), new[] { Kind.VertexColor }),   // AnimatingParts/Lamp_Spotlight/Spotlight_Lamp
+            new Part("Sphere", 515, new V3(-0.145059f, 0.632752f, -0.150257f), new Q(0.168647f, 0.806676f, 0.495397f, -0.274615f), new V3(0.0325f, 0.0325f, 0.0325f), new[] { Kind.VertexColor }),   // AnimatingParts/Lamp_Spotlight/Bulb
+            new Part("CuttingStation_base", 1306, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.Tinted, Kind.VertexColor }),   // CuttingStation/CuttingStation_base
+            new Part("CuttingStation_arrow_top", 276, new V3(0f, 0.800003f, 0f), new Q(0.642788f, 0f, 0f, -0.766045f), new V3(1f, 1f, 1f), new[] { Kind.Tinted }),   // ArrowPivotParent/ArrowPivot - Hole Top/CuttingStation_arrow_top
+            new Part("CuttingStation_arrow_bottom", 358, new V3(0f, 0.800003f, 0f), new Q(0f, 0.642788f, 0.766045f, 0f), new V3(1.000001f, 1.000001f, 1f), new[] { Kind.VertexColor }),   // ArrowPivotParent/ArrowPivot - Arrow Bottom/CuttingStation_arrow_bottom
+        }),
+        new Template("PuzzleKeyGoal", new V3(1f, 1f, 1f), new Part[] {
+            new Part("KeyPlinth", 1635, new V3(-0.000001f, -0.599999f, -0.000002f), new Q(-0.707107f, -0f, -0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // keyPlinthX1/KeyPlinth
+        }),
+        new Template("PuzzleKeyGoal Big", new V3(1f, 1f, 1f), new Part[] {
+            new Part("KeyPlinth_black", 1272, new V3(0f, 0f, 0f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // keyPlinthX1/KeyPlinth_black
+        }),
+        new Template("PuzzleKeyGoal Big Wall", new V3(1f, 1f, 1f), new Part[] {
+            new Part("Spawn_SecondEnding_Door", 1226, new V3(0.267f, -1.5f, -0.07f), new Q(-0.5f, -0.5f, -0.5f, 0.5f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // Mover/Spawn_SecondEnding_Door (1)
+            new Part("KeyPlinth_black", 1272, new V3(0.267f, -0.825f, -0.0831f), new Q(-0.707107f, 0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // Mover/BigKeyPlinth/keyPlinthX1/KeyPlinth_black
+        }),
+        new Template("PuzzleRadioStation", new V3(1f, 1f, 1f), new Part[] {
+            new Part("FixedRadio_antenna", 970, new V3(0.060991f, 0.490007f, -0.125012f), new Q(-0.707107f, -0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // FixedRadio/FixedRadio_antenna
+            new Part("FixedRadio_cables", 852, new V3(1.060999f, 0.990007f, -0.124996f), new Q(-0.707107f, -0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // FixedRadio/FixedRadio_cables
+            new Part("FixedRadio_microphone", 1644, new V3(0.781003f, 0.490006f, -0.104991f), new Q(-0.690346f, -0.153046f, -0.153046f, 0.690346f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor, Kind.VertexColor }),   // FixedRadio/FixedRadio_microphone
+            new Part("FixedRadio_microphone_button", 178, new V3(0.709159f, 0.569998f, 0.049078f), new Q(-0.90198f, -0.082828f, -0.199964f, 0.373612f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // FixedRadio/FixedRadio_microphone/FixedRadio_microphone_button
+            new Part("FixedRadio_speaker", 4563, new V3(0.041004f, 0.490007f, -0.144993f), new Q(-0.704416f, 0.061628f, 0.061628f, 0.704416f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor, Kind.VertexColor, Kind.VertexColor, Kind.VertexColor, Kind.VertexColor, Kind.VertexColor }),   // FixedRadio/FixedRadio_speaker
+            new Part("FixedRadio_stand", 4382, new V3(0.060991f, 0.490007f, -0.125012f), new Q(-0.707107f, -0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // FixedRadio/FixedRadio_stand
+            new Part("FixedRadio_stand_side", 3828, new V3(-1.355998f, 0.489994f, -0.124993f), new Q(-0.707107f, -0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // FixedRadio/FixedRadio_stand_side
+        }),
+        new Template("PuzzlePlayerPicker", new V3(1f, 1f, 1f), new Part[] {
+            new Part("splitflap_case_3slot", 1518, new V3(0f, 0.5f, 0f), new Q(-0.5f, -0.5f, 0.5f, 0.5f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),
+            new Part("splitflap_flap", 76, new V3(0f, 0.5f, 0f), new Q(-0.000001f, -0.706983f, 0.707231f, 0.000001f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),
+            new Part("splitflap_flap", 76, new V3(0f, 0.5f, 0f), new Q(0.000001f, 0.707107f, 0.707107f, 0.000001f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),
+            new Part("splitflap_flap", 76, new V3(0f, 0.5f, 0f), new Q(-0.000001f, -0.766045f, 0.642788f, 0.000001f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),
+            new Part("splitflap_flap", 76, new V3(0f, 0f, 0f), new Q(-0.000001f, -0.706983f, 0.707231f, 0.000001f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),
+            new Part("splitflap_flap", 76, new V3(0f, 0f, 0f), new Q(0.000001f, 0.707107f, 0.707107f, 0.000001f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),
+            new Part("splitflap_flap", 76, new V3(0f, 0f, 0f), new Q(-0.000001f, -0.766045f, 0.642788f, 0.000001f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),
+            new Part("splitflap_flap", 76, new V3(0f, -0.5f, 0f), new Q(-0.000001f, -0.706983f, 0.707231f, 0.000001f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),
+            new Part("splitflap_flap", 76, new V3(0f, -0.5f, 0f), new Q(0.000001f, 0.707107f, 0.707107f, 0.000001f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),
+            new Part("splitflap_flap", 76, new V3(0f, -0.5f, 0f), new Q(-0.000001f, -0.766045f, 0.642788f, 0.000001f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),
+        }),
     };
 
     // Every mesh the previews use, with the vertex count of the right copy
     internal static readonly (string name, int vertices)[] Meshes = {
+        ("Key_Base", 1739),
+        ("Key_Blank", 313),
+        ("Key_Blank_Extra", 24),
+        ("Key_Blank_Tip", 60),
+        ("CuttingStation_barrel", 1062),
+        ("CuttingStation_doors", 96),
+        ("CuttingWheel_axle", 168),
+        ("CuttingWheel", 448),
+        ("CuttingWheel_guard", 242),
+        ("Sphere", 515),
+        ("CuttingStation_base", 1306),
+        ("CuttingStation_arrow_top", 276),
+        ("CuttingStation_arrow_bottom", 358),
+        ("KeyPlinth", 1635),
         ("left_leg_visualiser", 208),
         ("right_leg_visualiser", 208),
         ("left_arm_visualiser", 208),
@@ -493,6 +671,10 @@ internal static partial class PreviewTable {
         ("Button-nHold-Case-Two", 800),
         ("ClockFace", 1468),
         ("ConductorLight", 1334),
+        ("TrainLightBrake", 292),
+        ("TrainLightHead", 422),
+        ("TrainLightTail", 295),
+        ("LiveSignal_EndingGate", 789),
         ("Cylinder", 216),
         ("DownLight_Hinge", 24),
         ("DownLight_Lamp", 340),
@@ -613,6 +795,10 @@ internal static partial class PreviewTable {
         ("splitflap_case_2slot", 1138),
         ("splitflap_case_3slot", 1518),
         ("splitflap_case_5slot", 2318),
+        ("GourdMonument_tower_booth", 814),
+        ("GourdMonument_blacktower_booth", 615),
+        ("OverflowBuilding_Screw", 1788),
+        ("placeholderBlackKey", 1740),
         ("splitflap_flap", 76),
         ("syncswitch_base", 1277),
         ("syncswitch_lever", 136),

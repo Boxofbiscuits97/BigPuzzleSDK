@@ -27,7 +27,12 @@ public class PuzzleVanillaCopy : MonoBehaviour {
     public PuzzleVanillaCopy(IntPtr ptr) : base(ptr) { }
 
     // Each component's template: exact paths (any lobby size), first one found wins
-    private static readonly Dictionary<string, string[]> TemplatePaths = GameRefs.Copies.TemplatePaths;
+    private static readonly Dictionary<string, string[]> TemplatePaths = MergedPaths();
+    private static Dictionary<string, string[]> MergedPaths() {
+        var all = new Dictionary<string, string[]>(GameRefs.Copies.TemplatePaths);
+        foreach (var kv in GeneratedObjects.Paths) all[kv.Key] = kv.Value;   // the plain objects (Objects folder)
+        return all;
+    }
 
     // Parts of the game's objects that would write to the player's save, move the copy onto the
     // terrain, or clear the ground around it. Removed from every copy.
@@ -65,6 +70,8 @@ public class PuzzleVanillaCopy : MonoBehaviour {
         get {
             PuzzleNoItemsGate gate = this as PuzzleNoItemsGate;
             if (this is PuzzleTimerSpawner spawnerTemplate && spawnerTemplate.style == PuzzleTimerSpawnerStyle.Cannon) return "PuzzleTimerSpawner Cannon";
+            if (this is PuzzleKeyDispenser holderTemplate && holderTemplate.holderType == PuzzleKeyHolder.Screw) return "PuzzleKeyDispenser " + holderTemplate.holderType;
+            if (this is PuzzleKeyGoal goalTemplate && goalTemplate.TakesBigKey) return goalTemplate.goalType == PuzzleKeyGoalType.Wall ? "PuzzleKeyGoal Big Wall" : "PuzzleKeyGoal Big";
             if (this is PuzzleHook hookTemplate) return "PuzzleHook " + (hookTemplate.UsesPackHanger ? "PackHanger" : "WallHook");
             if (gate != null && gate.blindMask) return "PuzzleNoItemsGate BlindMask";   // made one-way in MakeOneWay
             if (gate != null && !gate.oneWay) return "PuzzleNoItemsGate TwoWay";
@@ -73,6 +80,15 @@ public class PuzzleVanillaCopy : MonoBehaviour {
                 if (vitem.itemType == PuzzleVanillaItemType.Buoy) return "PuzzleBuoyLight";   // (the pedestal's template; Include Base off removes the pedestal afterwards)
                 return "PuzzleVanillaItem " + (vitem.itemType == PuzzleVanillaItemType.CowbellBig ? "Cowbell" : vitem.itemType.ToString());
             }   // (the big cowbell's template is just "Cowbell")
+            if (this is PuzzleVanillaObject plain) {
+                // A rack's model follows its Peg Rack's Size (the rack models are one object each, only the Peg Rack knows which is wanted)
+                string kind = plain.objectKind;
+                if (kind == "PegtileRack" || kind == "PegtileRack_semiwide" || kind == "PegtileRack_wide") {
+                    PuzzlePegRack rack = plain.GetComponent<PuzzlePegRack>();
+                    if (rack != null) kind = rack.size == PuzzlePegRackSize.Wide ? "PegtileRack_wide" : rack.size == PuzzlePegRackSize.SemiWide ? "PegtileRack_semiwide" : "PegtileRack";
+                }
+                return "PuzzleVanillaObject " + kind;
+            }
             return Kind;
         }
     }
@@ -120,6 +136,8 @@ public class PuzzleVanillaCopy : MonoBehaviour {
             return;
         }
 
+        if (this is PuzzleVanillaObject plainObject) { plainObject.BuildOnSelf(template); return; }   // no copy: it is built on this object
+
         if (this is PuzzleVanillaItem buoyTemplate && buoyTemplate.IsBuoy) template = buoyTemplate.RestingTemplate(template);   // never copy a lit one
         Vector3 templateScale = template.transform.lossyScale;
         copy = Templates.Clone(template, transform);
@@ -146,7 +164,7 @@ public class PuzzleVanillaCopy : MonoBehaviour {
         // The game has no one-way blind mask gate: make one from the two-way one
         PuzzleNoItemsGate gate = this as PuzzleNoItemsGate;
         if (gate != null && gate.blindMask && gate.oneWay) MakeOneWay(copy);
-        if (gate != null) gate.SetupLock(copy);
+        if (gate != null) { gate.SetupLock(copy); gate.RegisterTargets(copy); }
         PuzzleTimerSpawner spawner = this as PuzzleTimerSpawner;
         if (spawner != null) { spawner.ApplyTime(copy); spawner.SetupCannon(copy); }
         if (this is PuzzleSoundPeg soundPeg) SoundPegAudio.Apply(this, copy, soundPeg.sound, soundPeg.customClip);
@@ -168,7 +186,11 @@ public class PuzzleVanillaCopy : MonoBehaviour {
         if (this is PuzzleIntercom mic) mic.SetupMic(copy);
         if (this is PuzzleIntercomSpeaker speaker) speaker.SetupSpeaker(copy);
         if (this is PuzzleListeningChair chair) chair.SetupChair(copy);
+        if (this is PuzzlePaintSwatch swatchCopy) swatchCopy.SetupSwatch(copy);
         if (this is PuzzleDirectionalMic ear) ear.SetupMic(copy);
+        if (this is PuzzleKeyDispenser keyDispenser) keyDispenser.SetupKeyDispenser(copy);
+        if (this is PuzzleKeyCutter keyCutter) keyCutter.SetupKeyCutter(copy);
+        if (this is PuzzleKeyGoal keyGoal) keyGoal.SetupKeyGoal(copy);
 
         // Grabbable props: kept asleep, with a fixed network id, and cut off from the original's holder
         int propIndex = 0;
@@ -417,6 +439,8 @@ public class PuzzleVanillaCopy : MonoBehaviour {
         if (this is PuzzleNoItemsGate gateWatch) { gateWatch.WatchLock(); gateWatch.WatchPoses(); }
         if (this is PuzzleVanillaItem vanillaItemWatch) { vanillaItemWatch.Watch(); vanillaItemWatch.ApplyPending(); vanillaItemWatch.ApplyLight(); vanillaItemWatch.WatchFlare(); vanillaItemWatch.WatchTorch(); vanillaItemWatch.WatchColor(); vanillaItemWatch.WatchCorpse(); }
         if (this is PuzzleFireworkLauncher launcherWatch) launcherWatch.WatchFired();
+        if (this is PuzzleKeyDispenser keyDispenserWatch) keyDispenserWatch.Watch();
+        if (this is PuzzleKeyGoal keyGoalWatch) keyGoalWatch.Watch();
         FlareSweep.Tick();
 
         // Other players: a prop woke because the host's spawn message arrived
@@ -1476,6 +1500,171 @@ public class PuzzleIntercomSpeaker : PuzzleVanillaCopy {
     }
 }
 
+// One of the game's colour swatches, on its own (the secret salon's reward swatch, without its board). Click it while holding
+// a brush to dip the brush in its colour. The game draws its swatch tiles from one big mesh shared by the whole salon wall,
+// which a copy cannot use, so the tile is drawn here from a small mesh made on the spot.
+public enum PuzzlePaintSwatchTile { Plain, Cracked1, Cracked2, Cracked3, Cracked4, Cracked5, Cracked6, Cracked7, Cracked8, Cracked9, Cracked10, Cracked11, Cracked12, Cracked13, Cracked14, Cracked15, Cracked16, Cracked17, Cracked18, Cracked19, Cracked20, Cracked21 }
+
+public class PuzzlePaintSwatch : PuzzleVanillaCopy {
+    public PuzzlePaintSwatch(IntPtr ptr) : base(ptr) { }
+
+    // Set in the Inspector (filled in by the loader); the name must match the Unity-side field.
+    internal Color color = new Color(1f, 0.638f, 0f, 1f);
+    internal bool shiny = true;
+    internal PuzzlePaintSwatchTile tile = PuzzlePaintSwatchTile.Plain;
+
+    private static Mesh tileMesh;
+    internal static int vanillaColors = -1;   // how many brush colours the game has itself
+    // The colours the mod adds carry a tiny alpha (1/255) the game's own colours (alpha 0) do not, so they can be told apart.
+    internal static bool IsModdedColor(Color c) => c.a > 0.002f && c.a < 0.01f;
+
+    internal void SetupSwatch(GameObject copy) {
+        try {
+            SalonSwatch swatch = copy.GetComponent<SalonSwatch>();
+            if (swatch == null) { Plugin.log.LogWarning($"[PuzzlePaintSwatch] '{name}': the copy has no swatch."); return; }
+            MeshRenderer old = swatch.targetRenderer != null ? swatch.targetRenderer.TryCast<MeshRenderer>() : null;
+            if (old == null) { Plugin.log.LogWarning($"[PuzzlePaintSwatch] '{name}': the swatch has no renderer."); return; }
+            Material[] materials = old.sharedMaterials;
+            if (tileMesh == null) tileMesh = BuildTile();
+            GameObject visual = new GameObject("SwatchTile");
+            visual.layer = old.gameObject.layer;
+            visual.transform.SetParent(old.transform, false);
+            visual.AddComponent<MeshFilter>().sharedMesh = tileMesh;
+            MeshRenderer tile = visual.AddComponent<MeshRenderer>();
+            tile.sharedMaterials = materials != null && materials.Length > 0 ? new[] { materials[0] } : materials;
+            old.enabled = false;
+            swatch.targetRenderer = tile;   // the swatch colours this one
+            tileRenderer = tile; tileSwatch = swatch;
+            SetupShape(visual, tile);
+            ApplyColor(swatch);
+        } catch (Exception ex) {
+            Plugin.log.LogWarning($"[PuzzlePaintSwatch] '{name}': could not set up the swatch: {ex.GetType().Name}: {ex.Message.Split('\n')[0]}");
+        }
+    }
+
+    // A flat-topped tile with a bevelled edge, the size of the game's swatch (its box collider: 0.462 wide, up to 0.231 tall).
+    private static Mesh BuildTile() {
+        float[] half = { 0.231f, 0.231f, 0.200f };
+        float[] height = { -0.03f, 0.17f, 0.231f };
+        var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+        Vector3 center = new Vector3(0f, 0.1f, 0f);
+        void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d) {
+            Vector3 nm = Vector3.Cross(b - a, c - a).normalized;
+            if (Vector3.Dot(nm, (a + b + c + d) / 4f - center) < 0f) { Vector3 tmp = b; b = d; d = tmp; nm = -nm; }
+            int s0 = v.Count;
+            v.Add(a); v.Add(b); v.Add(c); v.Add(d);
+            for (int i = 0; i < 4; i++) n.Add(nm);
+            uv.Add(new Vector2(0, 0)); uv.Add(new Vector2(1, 0)); uv.Add(new Vector2(1, 1)); uv.Add(new Vector2(0, 1));
+            t.AddRange(new[] { s0, s0 + 1, s0 + 2, s0, s0 + 2, s0 + 3 });
+        }
+        for (int level = 0; level < 2; level++) {
+            float h0 = half[level], h1 = half[level + 1], y0 = height[level], y1 = height[level + 1];
+            Vector3[] lo = { new Vector3(-h0, y0, -h0), new Vector3(h0, y0, -h0), new Vector3(h0, y0, h0), new Vector3(-h0, y0, h0) };
+            Vector3[] hi = { new Vector3(-h1, y1, -h1), new Vector3(h1, y1, -h1), new Vector3(h1, y1, h1), new Vector3(-h1, y1, h1) };
+            for (int i = 0; i < 4; i++) { int j = (i + 1) % 4; Quad(lo[i], lo[j], hi[j], hi[i]); }
+        }
+        float top = half[2], ty = height[2];
+        Quad(new Vector3(-top, ty, -top), new Vector3(top, ty, -top), new Vector3(top, ty, top), new Vector3(-top, ty, top));
+        Mesh mesh = new Mesh();
+        mesh.name = "PuzzlePaintSwatchTile";
+        mesh.vertices = v.ToArray(); mesh.normals = n.ToArray(); mesh.uv = uv.ToArray(); mesh.triangles = t.ToArray();
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+
+    private MeshRenderer tileRenderer;
+    private SalonSwatch tileSwatch;
+    private Mesh sourceMesh; private int sourceSub; private Matrix4x4 sourceToLocal; private bool drawn; private bool shinyDone;
+
+    // The cracked tiles are parts of the game's big shared salon mesh (one part per swatch on its wall). A part of it is drawn
+    // every frame at this swatch, in place of the plain generated tile.
+    private void SetupShape(GameObject visual, MeshRenderer tile) {
+        if (this.tile == PuzzlePaintSwatchTile.Plain) return;
+        try {
+            int n = (int)this.tile - 1;   // 0..20: which swatch of the salon wall
+            string suffix = n == 0 ? "" : " (" + n + ")";
+            GameObject source = Templates.Find(new[] {
+                "LandmarksNonChallenge/Salon_Secret/Positioner/SalonBuilding/SalonWall/SalonSwatch" + suffix,
+                "LandmarksNonChallenge/Salon/Positioner/SalonBuilding/SalonWall/SalonSwatch" + suffix });
+            if (source == null) { Plugin.log.LogWarning($"[PuzzlePaintSwatch] '{name}': the salon wall swatch for {this.tile} isn't loaded, so the plain tile is used."); return; }
+            MeshRenderer r = source.GetComponent<MeshRenderer>();
+            MeshFilter f = source.GetComponent<MeshFilter>();
+            if (r == null || f == null || f.sharedMesh == null) return;
+            sourceMesh = f.sharedMesh; sourceSub = r.subMeshStartIndex; sourceToLocal = source.transform.worldToLocalMatrix;
+            tile.enabled = false;   // only holds the colour; the game's tile is drawn by Update
+            visual.GetComponent<MeshFilter>().sharedMesh = null;   // (and nothing to draw even if something switches the renderer back on)
+            drawn = true;
+        } catch (Exception ex) {
+            Plugin.log.LogWarning($"[PuzzlePaintSwatch] '{name}': could not use the cracked tile: {ex.GetType().Name}: {ex.Message.Split('\n')[0]}");
+        }
+    }
+
+    private void Update() {
+        if (tileRenderer == null || !gameObject.activeInHierarchy) return;
+        try {
+            Material m = tileRenderer.material;
+            if (!shinyDone && m != null) { shinyDone = true; m.SetFloat("_Rewardness", shiny ? 1f : 0f); }
+            if (drawn && m != null && sourceMesh != null) {
+                Graphics.DrawMesh(sourceMesh, transform.localToWorldMatrix * sourceToLocal, m, gameObject.layer, null, sourceSub);
+            }
+        } catch (Exception ex) { drawn = false; Plugin.log.LogWarning("[PuzzlePaintSwatch] draw: " + ex.Message); }
+    }
+
+    // The game's brush colours are a list of 24-byte entries (a colour, then a font style and a flag). The entries read back wrongly
+    // through the game's generated types, so they are read and written as raw memory: the colour is the first 16 bytes of each.
+    private const int EntryBytes = 24, DataOffset = 0x20;
+
+    private static Color ReadEntry(IntPtr array, int index) {
+        IntPtr at = array + DataOffset + index * EntryBytes;
+        return new Color(ReadFloat(at, 0), ReadFloat(at, 4), ReadFloat(at, 8), ReadFloat(at, 12));
+    }
+    private static float ReadFloat(IntPtr at, int offset) => BitConverter.Int32BitsToSingle(System.Runtime.InteropServices.Marshal.ReadInt32(at, offset));
+    private static void WriteFloat(IntPtr at, int offset, float value) => System.Runtime.InteropServices.Marshal.WriteInt32(at, offset, BitConverter.SingleToInt32Bits(value));
+
+    // The id of the brush colour with this colour: the game's own if it has it, else a new one added to the end of its list.
+    internal static int PaletteId(PlayerLookSet set, Color wanted, bool shiny) {
+        var palette = set.colors;
+        if (palette == null || palette.Length == 0) return -1;
+        IntPtr old = Il2CppInterop.Runtime.IL2CPP.Il2CppObjectBaseToPtr(palette);
+        int count = palette.Length;
+        if (vanillaColors < 0) vanillaColors = count;
+        for (int i = 0; i < count; i++) {
+            Color have = ReadEntry(old, i);
+            bool haveShiny = System.Runtime.InteropServices.Marshal.ReadByte(old + DataOffset + i * EntryBytes, 20) != 0;
+            if (haveShiny == shiny && IsModdedColor(have) == (i >= vanillaColors) && Mathf.Abs(have.r - wanted.r) < 0.004f && Mathf.Abs(have.g - wanted.g) < 0.004f && Mathf.Abs(have.b - wanted.b) < 0.004f) return i;
+        }
+        var bigger = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<PlayerLookSet.LookColor>(count + 1);
+        IntPtr fresh = Il2CppInterop.Runtime.IL2CPP.Il2CppObjectBaseToPtr(bigger);
+        for (int i = 0; i < count * EntryBytes; i += 8)
+            System.Runtime.InteropServices.Marshal.WriteInt64(fresh + DataOffset, i, System.Runtime.InteropServices.Marshal.ReadInt64(old + DataOffset, i));
+        IntPtr entry = fresh + DataOffset + count * EntryBytes;
+        for (int i = 0; i < EntryBytes; i += 8)   // start from a copy of the last entry (font style, flag)
+            System.Runtime.InteropServices.Marshal.WriteInt64(entry, i, System.Runtime.InteropServices.Marshal.ReadInt64(old + DataOffset + (count - 1) * EntryBytes, i));
+        System.Runtime.InteropServices.Marshal.WriteByte(entry, 20, (byte)(shiny ? 1 : 0));   // the flag that makes a colour shiny
+        WriteFloat(entry, 0, wanted.r); WriteFloat(entry, 4, wanted.g); WriteFloat(entry, 8, wanted.b); WriteFloat(entry, 12, 1f / 255f);   // the game's colours carry no alpha; this tiny one marks a colour the mod added (see IsModdedColor)
+        set.colors = bigger;
+        return count;
+    }
+
+    private void ApplyColor(SalonSwatch swatch) {
+        try {
+            if (swatch.lookSet == null || swatch.peckEffect == null) return;
+            int id = PaletteId(swatch.lookSet, color, shiny);
+            if (id < 0) return;
+            swatch.peckEffect.colorID = id;
+            try { swatch.Recolor(); } catch (Exception) { }   // not awake yet: it recolours itself when it wakes
+        } catch (Exception ex) {
+            Plugin.log.LogWarning($"[PuzzlePaintSwatch] '{name}': could not set the colour: {ex.GetType().Name}: {ex.Message.Split('\n')[0]}");
+        }
+    }
+}
+
+// The game's fixed radio: a stand with a microphone button that does not move. A player holding the button talks on the
+// game's radio channel, heard by walkie-talkies (and other fixed radios) in range, like the ones around the map.
+public class PuzzleRadioStation : PuzzleVanillaCopy {
+    public PuzzleRadioStation(IntPtr ptr) : base(ptr) { }
+}
+
 // The game's listening chair: sitting in it switches on its HeadSetSystem state, and the studio microphone's
 // PeckEffectHeadset (watching that state) moves the sitter's ears to the microphone. In the game the
 // microphone points at the vanilla chair's state, so a copy is pointed at the copy's (see Link).
@@ -1913,7 +2102,7 @@ public class PuzzleNoItemsGate : PuzzleVanillaCopy {
     }
 
     internal void WatchPoses() {
-        if ((onEnter == null && onExit == null) || !PuzzleSDK.IsHost) return;
+        if (!PuzzleSDK.IsHost || (onEnter == null && onExit == null && AllowsEveryone)) return;
         if (Time.time < nextPoseCheck) return;
         nextPoseCheck = Time.time + 0.1f;
         if (gatePoses.Count == 0) FindPoses();
@@ -1923,6 +2112,9 @@ public class PuzzleNoItemsGate : PuzzleVanillaCopy {
             if (now == gateOccupied[i]) continue;
             gateOccupied[i] = now;
             if (!now) continue;   // they are coming out of the pose: only the start of a pass counts
+            PlayerCharacter inside = null;
+            try { inside = gatePoses[i].occupant; } catch (Exception) { }
+            if (inside != null && !AllowsCharacter(inside)) { PlayerCommands.StandUp(inside); continue; }   // got in anyway: out again, no event
             if (gatePoses[i].gameObject.name.Contains("FrontToBack")) { if (onEnter != null) onEnter.Invoke(); }
             else if (onExit != null) onExit.Invoke();
         }
@@ -1970,6 +2162,104 @@ public class PuzzleNoItemsGate : PuzzleVanillaCopy {
     // Host only: the lock reaches everyone from the host
     public void Lock() { if (!PuzzleSDK.IsHost) return; lockStarted = true; wantLocked = true; }
     public void Unlock() { if (!PuzzleSDK.IsHost) return; lockStarted = true; wantLocked = false; }
+
+    // ---- Who may pass ----
+    // A list of players (their ids); empty means anyone. The host sets it and it reaches everyone, like the lock. A player who
+    // isn't on the list can't use the gate: its click does nothing for them. Players are runtime objects (PuzzleSDK.players),
+    // so this is set from a script, or by a PuzzlePlayerPicker.
+    private const char IdSeparator = ';';
+    private readonly SyncedString allowedIds = new SyncedString("gate allowed players");
+    private static readonly Dictionary<IntPtr, PuzzleNoItemsGate> gateByPose = new Dictionary<IntPtr, PuzzleNoItemsGate>();
+
+    private List<string> AllowedIdList() {
+        string text = allowedIds.Value;
+        var ids = new List<string>();
+        if (string.IsNullOrEmpty(text)) return ids;
+        foreach (string id in text.Split(IdSeparator)) if (id.Length > 0) ids.Add(id);
+        return ids;
+    }
+
+    // The players on the list, in the order they were added. A player who left is still listed (isOnline false).
+    public IReadOnlyList<PuzzlePlayer> allowedPlayers {
+        [Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp]
+        get {
+            var result = new List<PuzzlePlayer>();
+            foreach (string id in AllowedIdList())
+                foreach (PuzzlePlayer p in PlayerRoster.View) if (p.id == id) { result.Add(p); break; }
+            return result;
+        }
+    }
+
+    // True when anyone may pass (the list is empty)
+    public bool AllowsEveryone => AllowedIdList().Count == 0;
+
+    // Whether this player may use the gate: anyone when the list is empty
+    [Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp]
+    public bool IsAllowed(PuzzlePlayer player) {
+        if (player == null) return false;
+        List<string> ids = AllowedIdList();
+        return ids.Count == 0 || ids.Contains(player.id);
+    }
+
+    // Host only. Only this player may pass. null clears the list, so anyone may pass.
+    [Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp]
+    public void AllowOnly(PuzzlePlayer player) {
+        if (!PuzzleSDK.IsHost) return;
+        allowedIds.Set(player == null ? "" : player.id);
+    }
+
+    // Host only. Replaces the list. An empty (or null) list lets anyone pass.
+    [Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp]
+    public void SetAllowedPlayers(IEnumerable<PuzzlePlayer> players) {
+        if (!PuzzleSDK.IsHost) return;
+        var ids = new List<string>();
+        if (players != null) foreach (PuzzlePlayer p in players) if (p != null && !ids.Contains(p.id)) ids.Add(p.id);
+        allowedIds.Set(string.Join(IdSeparator.ToString(), ids));
+    }
+
+    [Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp]
+    public void AddAllowedPlayer(PuzzlePlayer player) {
+        if (!PuzzleSDK.IsHost || player == null) return;
+        List<string> ids = AllowedIdList();
+        if (!ids.Contains(player.id)) ids.Add(player.id);
+        allowedIds.Set(string.Join(IdSeparator.ToString(), ids));
+    }
+
+    [Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp]
+    public void RemoveAllowedPlayer(PuzzlePlayer player) {
+        if (!PuzzleSDK.IsHost || player == null) return;
+        List<string> ids = AllowedIdList();
+        if (ids.Remove(player.id)) allowedIds.Set(string.Join(IdSeparator.ToString(), ids));
+    }
+
+    // Host only. Empties the list: anyone may pass.
+    public void AllowEveryone() { if (PuzzleSDK.IsHost) allowedIds.Set(""); }
+
+    // The gate's two poses (front and back): the click that puts a player into one is refused for players who aren't allowed
+    internal void RegisterTargets(GameObject copy) {
+        foreach (Component c in copy.GetComponentsInChildren(Il2CppType.Of<PlayerPose>(), true)) {
+            PlayerPose pose = c != null ? c.TryCast<PlayerPose>() : null;
+            if (pose != null) gateByPose[pose.Pointer] = this;
+        }
+    }
+
+    // Asked by the game's "can this player do that?" check (see ModGourd.OutcomePostfix)
+    internal static bool Refuses(CastableOutcome outcome, PlayerCharacter character) {
+        if (gateByPose.Count == 0) return false;
+        PlayerPose pose = outcome.playerPose;
+        if (pose == null || !gateByPose.TryGetValue(pose.Pointer, out PuzzleNoItemsGate gate)) return false;
+        if (gate == null) { gateByPose.Remove(pose.Pointer); return false; }   // the puzzle was rebuilt
+        return !gate.AllowsCharacter(character);
+    }
+
+    private bool AllowsCharacter(PlayerCharacter character) {
+        List<string> ids = AllowedIdList();
+        if (ids.Count == 0) return true;
+        if (character == null) return false;
+        foreach (PuzzlePlayer p in PlayerRoster.View)
+            if (p.Character != null && p.Character.Pointer == character.Pointer) return ids.Contains(p.id);
+        return false;   // not in the player list (yet): not on the list
+    }
 }
 // The timer ball dispenser. Picking up its ball starts the ball's countdown; when it runs out the
 // ball goes back into the dispenser (the game's own logic: PeckEffectTimer, then PeckEffectPropToHome).

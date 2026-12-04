@@ -14,6 +14,7 @@ namespace BigPuzzleSDK {
     internal static class PuzzleCuller {
         internal static bool Enabled = true;
         internal static float MinSize = 0.005f;      // radius / distance below this: hidden (0.005: a part a few pixels wide)
+        internal const float MinCullDistance = 40f;  // nearer than this (metres) a part is never hidden, however small
         private const float Comeback = 1.15f;        // a hidden part returns when it is this much above the limit (no flicker)
         private const float RefreshSeconds = 8f;     // how often the list of parts and their sizes is rebuilt
 
@@ -85,7 +86,9 @@ namespace BigPuzzleSDK {
                 } else {
                     float dx = p.center.x - eye.x, dy = p.center.y - eye.y, dz = p.center.z - eye.z;
                     float distance = (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
-                    if (p.renderer != null) {
+                    if (p.renderer != null && distance < MinCullDistance) {
+                        hide = false;
+                    } else if (p.renderer != null) {
                         float limit = distance * MinSize;   // the radius it needs to be worth drawing
                         hide = p.hidden ? p.radius < limit * Comeback : p.radius < limit;
                     } else {

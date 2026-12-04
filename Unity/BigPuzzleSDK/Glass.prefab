@@ -107,7 +107,10 @@ MonoBehaviour:
   style: 0
   sound: 0
   wire: 1
-  wireTilesPerMeter: 6
+  frame: 1
+  frameStyle: 0
+  frameWidth: 0.05
+  frameColor: {r: 1, g: 1, b: 1, a: 1}
 --- !u!65 &7462663729641591869
 BoxCollider:
   m_ObjectHideFlags: 0

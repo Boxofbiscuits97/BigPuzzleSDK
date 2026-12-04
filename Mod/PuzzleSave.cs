@@ -19,6 +19,7 @@ public class SavedPuzzle {
     public Dictionary<string, string> items { get; set; }   // Grabbable Items that save: "name [id]" -> "held"
     public Dictionary<string, string> texts { get; set; }   // Spare Signs a player wrote on: "name [id]" -> the text
     public Dictionary<string, string> switches { get; set; }   // Switches: where each is in the hierarchy -> "on" or "off"
+    public string key { get; set; }     // the puzzle's key system: "goal" (turned in), "held" (a player had it) or "released" (out of the stone, lying somewhere); one word per Key Dispenser, comma separated
 }
 
 public class PuzzleSaveData {
@@ -205,6 +206,8 @@ internal static class PuzzleSave {
         }
 
         int itemsBack = PlaceHeldItems();
+        int keysBack = PlaceKeys();
+        if (keysBack > 0) Plugin.log.LogInfo($"[Save] {keysBack} key(s) let go of the stone");
         gourdsPlaced = true;
         if (itemsBack > 0) Plugin.log.LogInfo($"[Save] {itemsBack} held item(s) put at the spawn area");
         if (won > 0 || entries.Count > 0)
@@ -245,6 +248,70 @@ internal static class PuzzleSave {
                     sign.RestoreText(entry.Value);
                     break;
                 }
+            }
+        }
+        return count;
+    }
+
+    // ---- Keys: one value for a puzzle's key system ----
+    // A puzzle with one Key Dispenser saves one word: "goal", "held" or "released". With several dispensers the words are
+    // listed in the dispensers' order in the hierarchy, separated by commas, with "-" for a key still in its stone.
+    private static List<PuzzleKeyDispenser> KeyDispensersOf(int root) {
+        var list = new List<PuzzleKeyDispenser>();
+        foreach (PuzzleVanillaCopy c in PuzzleVanillaCopy.all) {
+            PuzzleKeyDispenser d = c as PuzzleKeyDispenser;
+            if (d != null && d.transform.root.GetInstanceID() == root) list.Add(d);
+        }
+        list.Sort((x, y) => string.CompareOrdinal(SwitchKey(x.transform), SwitchKey(y.transform)));
+        return list;
+    }
+
+    private static List<PuzzleKeyGoal> KeyGoalsOf(int root) {
+        var goals = new List<PuzzleKeyGoal>();
+        foreach (PuzzleVanillaCopy c in PuzzleVanillaCopy.all) {
+            PuzzleKeyGoal g = c as PuzzleKeyGoal;
+            if (g != null && g.transform.root.GetInstanceID() == root) goals.Add(g);
+        }
+        goals.Sort((x, y) => string.CompareOrdinal(SwitchKey(x.transform), SwitchKey(y.transform)));
+        return goals;
+    }
+
+    private static string KeyStateOf(int root) {
+        List<PuzzleKeyDispenser> dispensers = KeyDispensersOf(root);
+        if (dispensers.Count == 0) return null;
+        List<PuzzleKeyGoal> goals = KeyGoalsOf(root);
+        var states = new List<string>();
+        bool any = false;
+        foreach (PuzzleKeyDispenser d in dispensers) {
+            string state = d.SaveState(goals);
+            if (state != null) any = true;
+            states.Add(state ?? "-");
+        }
+        return any ? string.Join(",", states) : null;
+    }
+
+    // Loading: each key is let go of, and goes back to its goal or to the spawn area. A key that was out of the stone but neither
+    // turned in nor held is only let go of.
+    private static int PlaceKeys() {
+        int count = 0;
+        foreach (PuzzleSDK sdk in LoadedPuzzles()) {
+            if (!entries.TryGetValue(sdk.packId, out SavedPuzzle saved) || saved == null || string.IsNullOrEmpty(saved.key)) continue;
+            int root = sdk.transform.root.GetInstanceID();
+            List<PuzzleKeyDispenser> dispensers = KeyDispensersOf(root);
+            var goalsLeft = KeyGoalsOf(root);
+            string[] states = saved.key.Split(',');
+            for (int i = 0; i < dispensers.Count && i < states.Length; i++) {
+                string state = states[i].Trim();
+                if (state != PuzzleKeyDispenser.InGoal && state != PuzzleKeyDispenser.Held && state != PuzzleKeyDispenser.Out) continue;
+                PuzzleKeyGoal goal = null;
+                if (state == PuzzleKeyDispenser.InGoal) {
+                    bool big = dispensers[i].keyType == PuzzleKeyType.Big;
+                    if (big && dispensers[i].keyGoal != null && goalsLeft.Contains(dispensers[i].keyGoal)) goal = dispensers[i].keyGoal;   // the one it names
+                    else foreach (PuzzleKeyGoal g in goalsLeft) if (g.TakesBigKey == big) { goal = g; break; }   // each goal takes one key
+                    if (goal != null) goalsLeft.Remove(goal);
+                }
+                dispensers[i].RestoreKey(state, goal, SpawnSpot());
+                count++;
             }
         }
         return count;
@@ -365,6 +432,7 @@ internal static class PuzzleSave {
                 if (saved.switches == null) saved.switches = new Dictionary<string, string>();
                 saved.switches[key] = value;
             }
+            saved.key = KeyStateOf(root);
             result[sdk.packId] = saved;
         }
         return result;
@@ -408,28 +476,22 @@ internal static class PuzzleSave {
 
     // Why a tower gourd found no plinth, for the log
     private static string TowerReport(int slots, int used) {
-        int towers = 0, buttons = 0, plinths = 0;
+        int towers = 0, plinths = 0;
         foreach (PuzzleSDK sdk in PuzzleSDK.all)
             if (sdk != null && sdk.puzzleType == PuzzleType.Tower && sdk.gameObject.activeInHierarchy) {
                 towers++;
                 plinths += sdk.GetComponentsInChildren<PuzzleGourdPlinth>(true).Length;
             }
-        foreach (TowerButton b in TowerButton.all) if (b != null) buttons++;
         int puzzles = 0;
         foreach (PuzzleSDK sdk in PuzzleSDK.all)
             if (sdk != null && sdk.puzzleType == PuzzleType.Puzzle && sdk.gameObject.activeInHierarchy) puzzles++;
         if (towers == 0) return "no puzzle with Puzzle Type = Tower is loaded";
-        return $"the tower has no free plinth ({used} of {slots} in use filled; tower plinths {plinths}, tower buttons {buttons}, modded puzzles of type Puzzle {puzzles})";
+        return $"the tower has no free plinth ({used} of {slots} in use filled; tower plinths {plinths}, modded puzzles of type Puzzle {puzzles})";
     }
 
     // The loaded tower's plinths in fill order
     private static List<PuzzleGourdPlinth> TowerSlots() {
-        foreach (TowerButton button in TowerButton.all) {
-            if (button == null || !button.gameObject.activeInHierarchy) continue;
-            PuzzleSDK owner = button.GetComponentInParent<PuzzleSDK>();
-            if (owner != null && owner.puzzleType == PuzzleType.Tower) return button.Slots;
-        }
-        // A tower without a TowerButton: its plinths in the order they sit in the hierarchy
+        // The tower's plinths in the order they sit in the hierarchy
         foreach (PuzzleSDK sdk in PuzzleSDK.all) {
             if (sdk == null || sdk.puzzleType != PuzzleType.Tower || !sdk.gameObject.activeInHierarchy) continue;
             var list = new List<PuzzleGourdPlinth>();

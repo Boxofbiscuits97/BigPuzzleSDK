@@ -61,9 +61,6 @@
       </Reference>
     </ItemGroup>
   </Target>
-	<ItemGroup>
-		<EmbeddedResource Include="DefaultTower.puzzlepack" LogicalName="BigPuzzleSDK.DefaultTower.puzzlepack" />
-	</ItemGroup>
 
   <!-- Code the Unity package compiles too, so the editor preview and the game work the same way -->
   <ItemGroup>

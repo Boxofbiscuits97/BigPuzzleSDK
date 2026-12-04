@@ -30,7 +30,7 @@ public static class GamePreviews {
         "PuzzleVanillaItem", "PuzzleCountInput", "PuzzleCountValidator", "PuzzleIntercom", "PuzzleIntercomSpeaker", "PuzzleListeningChair", "PuzzleDirectionalMic",
         "PuzzleSoundPeg", "PuzzleSoundPegAnswer", "PuzzleNoItemsGate", "PuzzleCirclePeg",
         "PuzzleCirclePegBoard", "PuzzleTimerSpawner", "PuzzleTimerGoal",
-        "PuzzleFireworkLauncher", "PuzzleButtonNHold", "PuzzleHook", "PuzzleSign",
+        "PuzzleFireworkLauncher", "PuzzleButtonNHold", "PuzzleHook", "PuzzleSign", "PuzzleKeyDispenser", "PuzzleKeyCutter", "PuzzleKeyGoal", "PuzzlePlayerPicker", "PuzzleVanillaObject", "PuzzleRadioStation", "PuzzlePaintSwatch",
     };
 
     // One preview: a hidden, unparented object that follows its SDK component around
@@ -44,7 +44,7 @@ public static class GamePreviews {
     }
 
     // Components whose copy follows the creator's scale; all others keep the game's own size
-    internal static readonly HashSet<string> Scalable = new HashSet<string> { "PuzzleTimer", "PuzzleProgressBar", "PuzzleGlass" };
+    internal static readonly HashSet<string> Scalable = new HashSet<string> { "PuzzleTimer", "PuzzleProgressBar", "PuzzleGlass", "PuzzleVanillaObject" };
     private static readonly Dictionary<MonoBehaviour, Preview> previews = new Dictionary<MonoBehaviour, Preview>();
 
     private static double nextTick;
@@ -175,6 +175,43 @@ public static class GamePreviews {
             int hi = ht != null && ht.propertyType == SerializedPropertyType.Enum ? ht.enumValueIndex : 0;
             return hi == 1 ? "PuzzleHook PackHanger" : hi == 2 ? "PuzzleHook Invisible" : "PuzzleHook WallHook";
         }
+        if (type == "PuzzleGourdPlinth") {   // Size: the single plinth, or the 4, 5 or 6 slot tower
+            SerializedProperty gs = new SerializedObject(c).FindProperty("size");
+            int gi = gs != null && gs.propertyType == SerializedPropertyType.Enum ? gs.enumValueIndex : 0;
+            return gi == 1 ? "PuzzleGourdPlinth Four" : gi == 2 ? "PuzzleGourdPlinth Five" : gi == 3 ? "PuzzleGourdPlinth Six" : type;
+        }
+        if (type == "PuzzlePaintSwatch") {   // Tile: Plain has no model (the gizmo box shows); the Cracked ones are the game's own tiles
+            SerializedProperty tp = new SerializedObject(c).FindProperty("tile");
+            int ti = tp != null && tp.propertyType == SerializedPropertyType.Enum ? tp.enumValueIndex : 0;
+            return ti > 0 ? "PuzzlePaintSwatch Tile" + (ti - 1) : type;
+        }
+        if (type == "PuzzleVanillaObject") {   // the object is chosen by the prefab
+            SerializedProperty kind = new SerializedObject(c).FindProperty("objectKind");
+            string objectName = kind != null ? kind.stringValue : "";
+            if (objectName == "PegtileRack" || objectName == "PegtileRack_semiwide" || objectName == "PegtileRack_wide") {   // a rack's model follows its Peg Rack's Size
+                Component rack = c.GetComponent("PuzzlePegRack");
+                SerializedProperty rackSize = rack != null ? new SerializedObject(rack).FindProperty("size") : null;
+                if (rackSize != null && rackSize.propertyType == SerializedPropertyType.Enum)
+                    objectName = rackSize.enumValueIndex == 2 ? "PegtileRack_wide" : rackSize.enumValueIndex == 1 ? "PegtileRack_semiwide" : "PegtileRack";
+            }
+            return "PuzzleVanillaObject " + objectName;
+        }
+        if (type == "PuzzleKeyDispenser") {   // Holder Type (Big / Small / Screw) and Key Type (Normal / Big)
+            var keySo = new SerializedObject(c);
+            SerializedProperty holder = keySo.FindProperty("holderType");
+            SerializedProperty keyType = keySo.FindProperty("keyType");
+            int hIndex = holder != null && holder.propertyType == SerializedPropertyType.Enum ? holder.enumValueIndex : 0;
+            bool isBig = keyType != null && keyType.propertyType == SerializedPropertyType.Enum && keyType.enumValueIndex == 1;
+            return type + (hIndex == 1 ? " Small" : hIndex == 2 ? " Screw" : "") + (isBig ? " Big" : "");
+        }
+        if (type == "PuzzleKeyGoal") {   // a big key's plinth: the ending gate's, or the wall one (Goal Type)
+            var goalSo = new SerializedObject(c);
+            SerializedProperty goalKey = goalSo.FindProperty("keyType");
+            SerializedProperty goalKind = goalSo.FindProperty("goalType");
+            bool bigGoal = goalKey != null && goalKey.propertyType == SerializedPropertyType.Enum && goalKey.enumValueIndex == 1;
+            bool wall = goalKind != null && goalKind.propertyType == SerializedPropertyType.Enum && goalKind.enumValueIndex == 1;
+            return bigGoal ? (wall ? "PuzzleKeyGoal Big Wall" : "PuzzleKeyGoal Big") : type;
+        }
         if (type == "PuzzleTelescope") {   // the plain telescope when Invisible Ink View is off
             SerializedProperty lv = new SerializedObject(c).FindProperty("invisibleInkView");
             return lv != null && !lv.boolValue ? "PuzzleTelescope Normal" : type;
@@ -220,8 +257,10 @@ public static class GamePreviews {
         }
         if (type == "PuzzleDisplay") {   // Size: 1, 2, 3 or 5 flaps
             SerializedProperty sz = new SerializedObject(c).FindProperty("size");
-            string[] frames = { "PuzzleDisplay", "PuzzleDisplay Two", "PuzzleDisplay Three", "PuzzleDisplay Five" };
-            return sz != null && sz.propertyType == SerializedPropertyType.Enum && sz.enumValueIndex > 0 && sz.enumValueIndex < frames.Length ? frames[sz.enumValueIndex] : type;
+            string[] frames = { "PuzzleDisplay", "PuzzleDisplay Two", "PuzzleDisplay Three", "PuzzleDisplay Five", "PuzzleDisplay StaticOne", "PuzzleDisplay StaticFour", "PuzzleDisplay StaticFive" };
+            string frame = sz != null && sz.propertyType == SerializedPropertyType.Enum && sz.enumValueIndex > 0 && sz.enumValueIndex < frames.Length ? frames[sz.enumValueIndex] : type;
+            SerializedProperty marker = new SerializedObject(c).FindProperty("startMarker");
+            return frame.Contains("Static") && marker != null && marker.boolValue ? frame + " Marker" : frame;
         }
         if (type == "PuzzleProgressBar") {   // Style: Straight or Spiral
             SerializedProperty st = new SerializedObject(c).FindProperty("style");
@@ -253,6 +292,19 @@ public static class GamePreviews {
             key += "|" + ColorUtility.ToHtmlStringRGB(tint);
             if (label.EndsWith("CannonBall") && BigWalkGameModels.GetTexture("Cannonball_BaseColor") != null) key += "|skin";   // rebuilt once the skin has loaded
         }
+        if (c.GetType().Name == "PuzzleKeyDispenser" || c.GetType().Name == "PuzzleKeyCutter") {   // the stone's and the cutter's base colour
+            SerializedProperty bc = new SerializedObject(c).FindProperty("baseColor");
+            tint = bc != null && bc.propertyType == SerializedPropertyType.Color ? new Color(bc.colorValue.r, bc.colorValue.g, bc.colorValue.b, 1f) : KeyBaseOwn;
+            key += "|" + ColorUtility.ToHtmlStringRGB(tint);
+            SerializedProperty kc = new SerializedObject(c).FindProperty("keyColor");   // the Big key's colour
+            keyTint = kc != null && kc.propertyType == SerializedPropertyType.Color ? new Color(kc.colorValue.r, kc.colorValue.g, kc.colorValue.b, 1f) : Color.white;
+            key += "|" + ColorUtility.ToHtmlStringRGB(keyTint);
+        }
+        if (c.GetType().Name == "PuzzlePaintSwatch") {   // the tile is the swatch's own colour
+            SerializedProperty sc = new SerializedObject(c).FindProperty("color");
+            tint = sc != null && sc.propertyType == SerializedPropertyType.Color ? new Color(sc.colorValue.r, sc.colorValue.g, sc.colorValue.b, 1f) : Color.white;
+            key += "|" + ColorUtility.ToHtmlStringRGB(tint);
+        }
         if (c.GetType().Name == "PuzzleVanillaItem" && label.EndsWith("Corpse")) {   // head, body and legs: the chosen colours (white = the game's own)
             var so = new SerializedObject(c);
             for (int i = 0; i < 3; i++) {
@@ -263,6 +315,10 @@ public static class GamePreviews {
                 key += "|" + ColorUtility.ToHtmlStringRGB(corpseColors[i]);
             }
         }
+        if (c.GetType().Name == "PuzzleVanillaObject") {   // the creator's own materials (the Mesh Renderer's slots)
+            Renderer own = c.GetComponent<Renderer>();
+            if (own != null) { Material[] ms = own.sharedMaterials; for (int i = 0; i < ms.Length; i++) key += "|" + (ms[i] != null ? ms[i].GetInstanceID() : 0); }
+        }
         if (previews.TryGetValue(c, out Preview existing)) {
             if (existing.key == key && existing.root != null) return;
             Remove(c);
@@ -271,6 +327,10 @@ public static class GamePreviews {
         if (template == null || template.parts.Length == 0) return;   // nothing to show: the placeholder stays
         Build(c, template, key, tileImage, tint);
     }
+
+    // The red tower's stone and cutters (the Concrete shader's _RColor)
+    private static Color keyTint = Color.white;
+    internal static readonly Color KeyBaseOwn = new Color(0.765f, 0.286f, 0.255f, 1f);
 
     // White keeps the game's own colour: a yellow kettle, a blue walkie talkie
     private static Color ItemTint(MonoBehaviour c, string label) {
@@ -296,6 +356,19 @@ public static class GamePreviews {
         corpseMaterials[color] = m;
         return m;
     }
+
+    // A Plain paint swatch has no game model (the scene shows a coloured box): its thumbnail draws that box in the swatch's colour
+    internal static bool PlainSwatchColor(MonoBehaviour c, out Color color) {
+        color = Color.white;
+        if (c.GetType().Name != "PuzzlePaintSwatch") return false;
+        var so = new SerializedObject(c);
+        SerializedProperty tp = so.FindProperty("tile");
+        if (tp != null && tp.propertyType == SerializedPropertyType.Enum && tp.enumValueIndex > 0) return false;
+        SerializedProperty cp = so.FindProperty("color");
+        if (cp != null && cp.propertyType == SerializedPropertyType.Color) color = new Color(cp.colorValue.r, cp.colorValue.g, cp.colorValue.b, 1f);
+        return true;
+    }
+    internal static Material SwatchMaterial(Color color) { return TintMaterial(color); }
 
     private static readonly Dictionary<Color, Material> tintMaterials = new Dictionary<Color, Material>();
     private static Material TintMaterial(Color tint) {
@@ -339,6 +412,7 @@ public static class GamePreviews {
         root.layer = owner.gameObject.layer;
 
         int built = 0;
+        GameObject firstPart = null;
         foreach (Part part in template.parts) {
             if (part.mesh == "#text") {
                 MakeText(root.transform, part, owner.gameObject.layer);
@@ -347,16 +421,36 @@ public static class GamePreviews {
             Mesh mesh = part.mesh == "#cube" ? BuiltinCube() : part.mesh == "#sphere" ? BuiltinSphere() : BigWalkGameModels.Get(part.mesh, part.vertices);
             if (mesh == null) continue;
             GameObject go = MakePart(root.transform, part, owner.gameObject.layer);
+            if (built == 0) firstPart = go;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = go.AddComponent<MeshRenderer>();
             var mats = new Material[mesh.subMeshCount];
             for (int s = 0; s < mats.Length; s++) {
                 Kind kind = s < part.kinds.Length ? part.kinds[s] : Kind.VertexColor;
-                mats[s] = kind == Kind.PegTileFace ? TileMaterial(tileImage) : kind == Kind.Tinted ? TintMaterial(tint)
+                mats[s] = kind == Kind.PegTileFace ? TileMaterial(tileImage) : kind == Kind.Tinted ? TintMaterial(tint) : kind == Kind.KeyTinted ? TintMaterial(keyTint)
                     : kind == Kind.CorpseHead ? CorpseMaterial(corpseColors[0]) : kind == Kind.CorpseTorso ? CorpseMaterial(corpseColors[1]) : kind == Kind.CorpseLegs ? CorpseMaterial(corpseColors[2]) : MaterialFor(kind);
+            }
+            if (owner.GetType().Name == "PuzzleVanillaObject") {   // the creator's own materials replace the game's, slot by slot
+                Renderer own = owner.GetComponent<Renderer>();
+                if (own != null) { Material[] ms = own.sharedMaterials; for (int s = 0; s < mats.Length && s < ms.Length; s++) if (ms[s] != null) mats[s] = ms[s]; }
             }
             renderer.sharedMaterials = mats;
             built++;
+        }
+
+        // A gourd tower's own origin is far from its middle: the pivot sits at the middle of its base (the mod does the same, in game)
+        if (owner.GetType().Name == "PuzzleGourdPlinth" && key.StartsWith("PuzzleGourdPlinth ") && firstPart != null) {
+            Mesh towerMesh = firstPart.GetComponent<MeshFilter>().sharedMesh;
+            Matrix4x4 toRoot = Matrix4x4.TRS(firstPart.transform.localPosition, firstPart.transform.localRotation, firstPart.transform.localScale);
+            Bounds mb = towerMesh.bounds;
+            Bounds all = new Bounds();
+            bool first = true;
+            for (int cx = -1; cx <= 1; cx += 2) for (int cy = -1; cy <= 1; cy += 2) for (int cz = -1; cz <= 1; cz += 2) {
+                Vector3 p = toRoot.MultiplyPoint3x4(mb.center + Vector3.Scale(mb.extents, new Vector3(cx, cy, cz)));
+                if (first) { all = new Bounds(p, Vector3.zero); first = false; } else all.Encapsulate(p);
+            }
+            Vector3 shift = new Vector3(-all.center.x, -all.min.y, -all.center.z);
+            foreach (Transform child in root.transform) child.localPosition += shift;
         }
 
         if (owner.GetType().Name == "PuzzleVanillaItem" && (key.StartsWith("PuzzleVanillaItem PermoSign") || key.StartsWith("PuzzleVanillaItem SpareSign")))

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace BigPuzzleSDK {
 
 // Which vanilla light a PuzzleLight becomes. The order must match the Unity-side enum.
-public enum PuzzleLightType { TableRed, Pendant, Spotlight_Black, Spotlight_Red, Tube, Circle, Ring, Conductor }
+public enum PuzzleLightType { TableRed, Pendant, Spotlight_Black, Spotlight_Red, Tube, Circle, Ring, Conductor, TrainBrake, TrainHead, TrainTail, LiveSpecial }
 
 // Runtime (mod) version of the SDK's PuzzleLight: copies a vanilla light into place. One
 // script covers every kind of light; the creator picks the kind from a dropdown.
@@ -124,6 +124,18 @@ public class PuzzleLight : MonoBehaviour {
             }
             Templates.FoundBySearch(this, $"{type}", ExactPath(type), template);
         }
+        if (template == null && type == PuzzleLightType.LiveSpecial) {   // the live signal has no HouseLight to search from: find it by its logic
+            foreach (UnityEngine.Object obj in Resources.FindObjectsOfTypeAll(Il2CppType.Of<TrackedPeckState>())) {
+                TrackedPeckState candidate = obj != null ? obj.TryCast<TrackedPeckState>() : null;
+                if (candidate == null || candidate.name != GameRefs.LiveSignal.LogicName || candidate.transform.parent == null) continue;
+                Transform signal = candidate.transform.parent;
+                string path = PathOf(signal);
+                if (path.Contains(CopyName) || path.Contains("VanillaLiveSignal")) continue;
+                if (template == null) template = signal.gameObject;
+                if (path.EndsWith(preferred)) { template = signal.gameObject; break; }
+            }
+            Templates.FoundBySearch(this, $"{type}", ExactPath(type), template);
+        }
         if (template == null) {
             log.LogWarning($"[PuzzleLight] No vanilla '{wantedName}' is loaded, so '{name}' ({type}) has nothing to copy.");
             return;
@@ -133,14 +145,17 @@ public class PuzzleLight : MonoBehaviour {
         GameObject copy = Templates.Clone(template, transform);
         copy.name = CopyName;
         copy.transform.localPosition = Vector3.zero;
-        copy.transform.localRotation = Quaternion.identity;
+        copy.transform.localRotation = Quaternion.identity;   // a tower's mesh is stood up by its own rotation
         copy.SetActive(true);
-
-        Vector3 parentScale = transform.lossyScale;
-        copy.transform.localScale = new Vector3(
-            Mathf.Approximately(parentScale.x, 0f) ? templateScale.x : templateScale.x / parentScale.x,
-            Mathf.Approximately(parentScale.y, 0f) ? templateScale.y : templateScale.y / parentScale.y,
-            Mathf.Approximately(parentScale.z, 0f) ? templateScale.z : templateScale.z / parentScale.z);
+        // The Ending Gate lamp is a second model inside the live signal, switched off by default: swap it in for the round one
+        if (type == PuzzleLightType.LiveSpecial) {
+            foreach (Component c in copy.GetComponentsInChildren(Il2CppType.Of<Transform>(), true)) {
+                Transform t = c != null ? c.TryCast<Transform>() : null;
+                if (t == null) continue;
+                if (t.name == "LiveSignal_EndingGate") t.gameObject.SetActive(true);
+                else if (t.name == "LiveSignal" && t.GetComponent<MeshRenderer>() != null) t.gameObject.SetActive(false);
+            }
+        }
 
         // The game switches off renderers of far-away objects; the copy inherits that
         foreach (Component c in copy.GetComponentsInChildren(Il2CppType.Of<Renderer>(), true)) {

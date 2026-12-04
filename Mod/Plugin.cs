@@ -27,7 +27,7 @@ using static PropertyBlockHelper;
 namespace BigPuzzleSDK {
     [BepInPlugin("markviews.BigPuzzleSDK", "Big Puzzle SDK", Version)]
     public class Plugin : BasePlugin {
-        internal const string Version = "0.1.8";
+        internal const string Version = "0.1.9";
 
         internal static ManualLogSource log;
 
@@ -145,6 +145,7 @@ namespace BigPuzzleSDK {
             foreach (GameObject old in activePuzzles)
                 if (old != null) GameObject.DestroyImmediate(old);
             activePuzzles.Clear();
+            TestPlayers.TerrainsReloading();   // the old puzzle's terrain goes: the test players must not keep it
             builtFor = null;
             HostPuzzleQueue.puzzles = null;
 
@@ -331,14 +332,15 @@ namespace BigPuzzleSDK {
             public MethodInfo method;
             public object[] args;
             public string description;
+            public bool dynamicInt;   // takes the number the event is invoked with (a "Dynamic int" function)
         }
 
         private readonly List<Call> calls = new List<Call>();
 
         public int Count { get { return calls.Count; } }
 
-        public void Add(object target, MethodInfo method, object[] args, string description) {
-            calls.Add(new Call { target = target, method = method, args = args, description = description });
+        public void Add(object target, MethodInfo method, object[] args, string description, bool dynamicInt = false) {
+            calls.Add(new Call { target = target, method = method, args = args, description = description, dynamicInt = dynamicInt });
         }
 
         // Events run for everyone. The host decides when an event happens: it runs the calls,
@@ -365,12 +367,16 @@ namespace BigPuzzleSDK {
             channel.RegisterSoon();
         }
 
-        public void Invoke() {
+        public void Invoke() { Invoke(0); }
+
+        // An event that carries a number (a UnityEvent<int>): functions set to "Dynamic int" get it. It travels with the host's bump.
+        public void Invoke(int number) {
             if (!RunsHere) return;   // other players run it when the host's bump arrives
-            RunCalls(1);
+            number = Mathf.Clamp(number, 0, 100000);
+            RunCalls(1, number);
             if (channel != null && NetworkServer.active) {
                 fired = fired % Cycle + 1;
-                channel.Push(fired);
+                channel.Push(number * 1000 + fired);
             }
         }
 
@@ -382,20 +388,21 @@ namespace BigPuzzleSDK {
         }
 
         // Other players: the host fired this event (maybe several times since the last arrival)
-        private void OnHostFired(int value) {
+        private void OnHostFired(int packed) {
+            int value = packed % 1000, number = packed / 1000;
             int times = 1;
             if (lastSeen >= 0) times = Mathf.Clamp(((value - lastSeen) % Cycle + Cycle) % Cycle, 1, MaxCatchUp);
             lastSeen = value;
-            RunCalls(times);
+            RunCalls(times, number);
         }
 
         // A call to an object that a PuzzleHider switched off for this lobby size doesn't run: nothing under it was set up
-        private void RunCalls(int times) {
+        private void RunCalls(int times, int number = 0) {
             for (int run = 0; run < times; run++) {
                 foreach (Call call in calls) {
                     if (call.target is Component c && PuzzleHider.IsHidden(c.transform)) continue;
                     try {
-                        call.method.Invoke(call.target, call.args);
+                        call.method.Invoke(call.target, call.dynamicInt ? new object[] { number } : call.args);
                     } catch (Exception ex) {
                         Exception inner = ex.InnerException ?? ex;
                         Plugin.log.LogWarning($"[PuzzleEvent] {call.description} failed: {inner.GetType().Name}: {inner.Message}");
@@ -650,7 +657,24 @@ namespace BigPuzzleSDK {
             GameObject copy = UnityEngine.Object.Instantiate((UnityEngine.Object)template, parent).Cast<GameObject>();
             UsePlayerCount4Look(copy);
             RemoveInheritedPlayers(copy);
+            SwitchRenderersBackOn(copy);
             return copy;
+        }
+
+        // The game switches off the renderers of objects the player is far away from (and the original may be one of
+        // them when it is copied), so a copy could come out invisible. Nothing manages the copy: switch its meshes back
+        // on. Parts that are meant to be hidden are switched off as objects, not as renderers, so they stay hidden.
+        private static void SwitchRenderersBackOn(GameObject copy) {
+            try {
+                foreach (Component c in copy.GetComponentsInChildren(Il2CppType.Of<Renderer>(), true)) {
+                    Renderer r = c != null ? c.TryCast<Renderer>() : null;
+                    if (r == null || r.enabled) continue;
+                    if (r.TryCast<MeshRenderer>() == null && r.TryCast<SkinnedMeshRenderer>() == null) continue;
+                    r.enabled = true;
+                }
+            } catch (Exception ex) {
+                Plugin.log.LogWarning($"[Template] could not switch the renderers of '{copy.name}' back on: {ex.GetType().Name}: {ex.Message.Split('\n')[0]}");
+            }
         }
 
         // A copy made while someone sits or stands in the original (chair, telescope...) would also
@@ -1417,10 +1441,6 @@ namespace BigPuzzleSDK {
                 if (NetworkServer.active && pack.firstTicket < 0) continue;   // host: failed to build, so not part of the game
                 parts.Add(Clean(pack.id) + ":" + pack.hash + ":" + pack.firstTicket + ":" + Clean(pack.name));
             }
-            // A player also has the built-in tower, even when it loads an installed tower itself
-            PuzzlePack builtIn = PuzzleLibrary.builtInTower;
-            if (!NetworkServer.active && builtIn != null && !PuzzleLibrary.packs.Contains(builtIn))
-                parts.Add(Clean(builtIn.id) + ":" + builtIn.hash + ":-1:" + Clean(builtIn.name));
             return Protocol + "|" + Plugin.Version + "|" + string.Join(";", parts);
         }
 
@@ -1879,6 +1899,7 @@ namespace BigPuzzleSDK {
 
         private static void OutcomePostfix(CastableOutcome __instance, PlayerCharacter playerCharacter, ref bool __result) {
             if (!__result || __instance == null || playerCharacter == null) return;
+            try { if (PuzzleNoItemsGate.Refuses(__instance, playerCharacter)) { __result = false; return; } } catch (Exception) { }
             if (moddedProps.Count == 0 && moddedHomes.Count == 0) return;
             try {
                 PropHome home = __instance.propHome;
@@ -2287,7 +2308,7 @@ namespace BigPuzzleSDK {
             }
             packs.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
 
-            ChooseTower(previous);
+            ChooseTower();
             packs.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
 
             CleanCache();
@@ -2299,57 +2320,13 @@ namespace BigPuzzleSDK {
         }
 
         // ---- The gourd tower: exactly one ----
-        // Installed packs with Puzzle Type = Tower come first: only one is loaded (the first by id),
-        // with a warning if there are more. With none installed, the default tower built into this
-        // DLL (embedded resource BuiltInTowerResource) is loaded instead.
-        private const string BuiltInTowerResource = "BigPuzzleSDK.DefaultTower.puzzlepack";
-        internal const string BuiltInTowerPath = "(built into BigPuzzleSDK.dll)";
-
-        // The built-in tower, read even when an installed tower is used instead: a host may be using
-        // it while this PC has another tower installed (see FindHostPack)
-        internal static PuzzlePack builtInTower;
-
-        private static void ChooseTower(Dictionary<string, PuzzlePack> previous) {
-            builtInTower = ReadBuiltInTower(previous);
-
+        // Installed packs with Puzzle Type = Tower: only one is loaded (the first by id), with a warning if there are
+        // more. With none installed there is no tower.
+        private static void ChooseTower() {
             var towers = packs.FindAll(p => TypeOf(p) == PuzzleType.Tower);
-            if (towers.Count > 0) {
-                for (int i = 1; i < towers.Count; i++) {
-                    Plugin.log.LogWarning($"[Puzzle] Only one gourd tower can be loaded: using '{towers[0].name}' ({towers[0].path}), skipping '{towers[i].name}' ({towers[i].path}).");
-                    packs.Remove(towers[i]);
-                }
-                return;
-            }
-            if (builtInTower == null) return;
-            if (packs.Exists(p => p.id == builtInTower.id)) {
-                Plugin.log.LogWarning("[Puzzle] A pack with the built-in tower's id is installed but isn't a Tower; not loading the built-in tower.");
-                return;
-            }
-            packs.Add(builtInTower);
-            Plugin.log.LogInfo("[Puzzle] No gourd tower installed: using the built-in one.");
-        }
-
-        private static PuzzlePack ReadBuiltInTower(Dictionary<string, PuzzlePack> previous) {
-            try {
-                byte[] bytes;
-                using (Stream input = Assembly.GetExecutingAssembly().GetManifestResourceStream(BuiltInTowerResource)) {
-                    if (input == null) return null;   // this build has no default tower
-                    using (var buffer = new MemoryStream()) { input.CopyTo(buffer); bytes = buffer.ToArray(); }
-                }
-                string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
-                PuzzlePack tower;
-                if (builtInTower != null && builtInTower.hash == hash) tower = builtInTower;   // unchanged since the last scan
-                else if (previous.TryGetValue(hash, out PuzzlePack same)) { previous.Remove(hash); tower = same; }
-                else tower = Read(BuiltInTowerPath, bytes, hash);
-                if (tower == null) return null;
-                tower.path = BuiltInTowerPath;
-                tower.fileName = "DefaultTower";
-                if (TypeOf(tower) != PuzzleType.Tower)
-                    Plugin.log.LogWarning("[Puzzle] The built-in tower's PuzzleSDK isn't set to Puzzle Type Tower.");
-                return tower;
-            } catch (Exception ex) {
-                Plugin.log.LogError($"[Puzzle] Could not read the built-in tower: {ex.GetType().Name}: {ex.Message}");
-                return null;
+            for (int i = 1; i < towers.Count; i++) {
+                Plugin.log.LogWarning($"[Puzzle] Only one gourd tower can be loaded: using '{towers[0].name}' ({towers[0].path}), skipping '{towers[i].name}' ({towers[i].path}).");
+                packs.Remove(towers[i]);
             }
         }
 
@@ -2357,7 +2334,6 @@ namespace BigPuzzleSDK {
         // built-in tower when this PC loads an installed tower instead
         internal static PuzzlePack FindHostPack(string key) {
             PuzzlePack pack = packs.Find(p => p.id + ":" + p.hash == key);
-            if (pack == null && builtInTower != null && builtInTower.id + ":" + builtInTower.hash == key) pack = builtInTower;
             return pack;
         }
 
@@ -2442,7 +2418,6 @@ namespace BigPuzzleSDK {
                 if (!Directory.Exists(CacheDir)) return;
                 var keep = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (PuzzlePack pack in packs) keep.Add(Path.GetFileName(pack.bundlePath));
-                if (builtInTower != null) keep.Add(Path.GetFileName(builtInTower.bundlePath));
                 foreach (string file in Directory.GetFiles(CacheDir))
                     if (!keep.Contains(Path.GetFileName(file))) {
                         try { File.Delete(file); } catch (Exception) { }   // still open: next time
@@ -2593,6 +2568,7 @@ namespace BigPuzzleSDK {
                     Setup<PuzzlePillow>(ctx, (x, i) => x.SetupPillow());
                     Setup<PuzzleStartSwitch>(ctx, (x, i) => x.SetupSwitch(i));
                     Setup<PuzzleLiveSignal>(ctx, (x, i) => x.SetupSignal(i));
+                    Setup<PuzzlePlayerPicker>(ctx, (x, i) => x.SetupPicker());
                     Setup<PuzzleDoor>(ctx, (x, i) => x.SetupDoor(i));
                     Setup<PuzzleLight>(ctx, (x, i) => x.SetupLight(i));
                     Setup<PuzzleSwitch>(ctx, (x, i) => x.SetupSwitch(i));
@@ -2602,6 +2578,7 @@ namespace BigPuzzleSDK {
                     Setup<PuzzleSimPressSwitch>(ctx, (x, i) => x.SetupSwitch(i));
                     Setup<PuzzleValidator>(ctx, (x, i) => x.SetupValidator(i));
                     Setup<PuzzleSoundProof>(ctx, (x, i) => x.SetupSoundproof());
+                    Setup<PuzzlePegRack>(ctx, (x, i) => x.SetupRack());
                     Setup<PuzzleTelescope>(ctx, (x, i) => x.SetupTelescope(i));
                     Setup<PuzzleSeat>(ctx, (x, i) => x.SetupSeat(i));
                     Setup<PuzzleVanillaCopy>(ctx, (x, i) => x.SetupCopy(i));   // the batch-scan components
@@ -3007,7 +2984,7 @@ namespace BigPuzzleSDK {
                     continue;
                 }
 
-                result.Add(target, method, args, $"{target.GetType().Name}.{call.method}");
+                result.Add(target, method, args, $"{target.GetType().Name}.{call.method}", call.argKind == "dynamic");
             }
             // Something is wired to it: give it its counter, so it runs for everyone
             if (result.Count > 0) result.AttachChannel(ctx.root, field.name);
@@ -3018,6 +2995,7 @@ namespace BigPuzzleSDK {
             switch (argKind) {
                 case "none": return "no argument";
                 case "ref": return "an object";
+                case "dynamic": return "one int (the event's number)";
                 default: return "one " + argKind;
             }
         }
@@ -3042,6 +3020,13 @@ namespace BigPuzzleSDK {
                     if (parameters.Length != 0) continue;
                     method = candidate;
                     args = new object[0];
+                    return true;
+                }
+
+                if (call.argKind == "dynamic") {
+                    if (parameters.Length != 1 || parameters[0].ParameterType != typeof(int)) continue;
+                    method = candidate;
+                    args = new object[] { 0 };
                     return true;
                 }
 
