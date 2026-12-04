@@ -56,7 +56,7 @@ public class PuzzlePresenceSensor : PuzzleButtonBase {
 }
 
 
-// Draws the colliders of a zone component (Presence Sensor, Radio Dead Zone, Reverb Zone) in the Scene view, in the colour already set
+// Draws the colliders of a zone component (Presence Sensor, Radio Dead Zone, Sound Zone) in the Scene view, in the colour already set
 // (Gizmos.color). Each shape is drawn in the collider's own space, so it follows the object's rotation and scale (the world-space
 // bounds box does not rotate).
 internal static class PuzzleZoneGizmo {

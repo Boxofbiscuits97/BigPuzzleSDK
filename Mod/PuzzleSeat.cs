@@ -89,6 +89,11 @@ public class PuzzleSeat : MonoBehaviour {
         /* TrainSeatE */ new SeatLook(94, new Vector3(-0.1f, 0f, 0.19f), new Vector3(0f, 0f, 2.04f)),
     };
 
+    // For seats the mod adds itself (the game's chairs from the Objects folder): sets what the Inspector would
+    internal void Configure(PuzzleSeatPose newPose, Vector3 offset, float turn, Vector3 center, Vector3 size) {
+        pose = newPose; seatOffset = offset; seatTurn = turn; clickCenter = center; clickSize = size;
+    }
+
     // Called by the loader while the puzzle is still inactive
     internal void SetupSeat(int index) {
         var log = Plugin.log;
@@ -140,7 +145,9 @@ public class PuzzleSeat : MonoBehaviour {
         poseT.localRotation = Quaternion.Euler(0f, seatTurn, 0f);
         poseT.localScale = undo;
         triggerT.SetParent(transform, false);
-        triggerT.localPosition = Vector3.zero;
+        // The game puts the white aiming circle at the click target's own position (the game's chairs have it at seat height),
+        // so the target sits at the click box's centre and the box is centred on it
+        triggerT.localPosition = clickCenter;
         triggerT.localRotation = Quaternion.identity;
         triggerT.localScale = Vector3.one;
         // The pose and click target may point at parts of the game's seat that are about to be destroyed (a stump
@@ -154,7 +161,7 @@ public class PuzzleSeat : MonoBehaviour {
 
         // The click area: a box the creator sets (in this object's own space)
         BoxCollider box = triggerT.GetComponent<BoxCollider>();
-        if (box != null) { box.center = clickCenter; box.size = clickSize; box.isTrigger = box.isTrigger; }
+        if (box != null) { box.center = Vector3.zero; box.size = clickSize; box.isTrigger = box.isTrigger; }
 
         // Which seat animation, and the camera / body offsets that go with it
         int look = (int)pose;

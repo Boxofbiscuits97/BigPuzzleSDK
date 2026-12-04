@@ -474,6 +474,7 @@ public partial class PuzzleExporterWindow : EditorWindow
         bool success = false;
         try
         {
+            BigPuzzleSDK.GameAssets.TerrainPatchBuilder.BakeAll();    // what was painted on Terrain Patches goes into their fields first
             exportRoot = rootObject.transform;
             creatorAssemblies = new Dictionary<string, string>();
             extraAssets = new HashSet<string>();
@@ -735,6 +736,9 @@ public partial class PuzzleExporterWindow : EditorWindow
             // m_Mode: 0 = event defined, 1 = void, 2 = object, 3 = int, 4 = float, 5 = string, 6 = bool
             switch (call.FindPropertyRelative("m_Mode").intValue)
             {
+                case 0:   // the event passes its own number ("Dynamic int")
+                    entry.argKind = "dynamic";
+                    break;
                 case 2:
                     entry.argKind = "ref";
                     entry.arg = EncodeReference(args.FindPropertyRelative("m_ObjectArgument").objectReferenceValue);

@@ -50,7 +50,9 @@ public class SetupWindow : EditorWindow {
                 EditorApplication.delayCall += () => {
                     try {
                         DoImport();
+                        if (BigWalkGameModels.Ready) ObjectPrefabs.Generate();   // the Objects folders (names only: the models are never saved)
                         if (BigWalkGameModels.Ready) BigWalkMapImporter.AutoImportFirstTime();      // the map comes along with the models, the first time only
+                        if (BigWalkGameModels.Ready) ImportTerrain();                               // the ground textures, plants and heights of the Terrain tools
                     }
                     finally { importingModels = false; Repaint(); }
                 };   // delayed so "Importing..." is drawn first
@@ -78,6 +80,12 @@ public class SetupWindow : EditorWindow {
         EditorGUILayout.LabelField(
             "Custom scripts go in " + ScriptsFolderSetup.FolderPath + " with an assembly definition.",
             EditorStyles.wordWrappedMiniLabel);
+    }
+
+    // The game's ground textures, plants and ground heights, read into memory for the Terrain Patch tools (never saved or exported)
+    private static void ImportTerrain() {
+        if (TerrainPatchGame.Load(true)) foreach (PuzzleTerrainPatch p in TerrainPatchBuilder.AllPatches()) TerrainPatchBuilder.Rebuild(p);
+        else UnityEngine.Debug.LogWarning("[Setup] The terrain tools' ground textures and plants could not be read: " + TerrainPatchGame.LastError);
     }
 
     private void DoImport() {

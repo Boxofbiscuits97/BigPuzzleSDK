@@ -11,17 +11,23 @@ namespace BigPuzzleSDK {
 public enum PuzzleImageSet { A, B, C, D, Scout, Circle, Pontiff, Camo, LargeA, Custom }
 
 // How many flaps the display has (the game's 1-, 2-, 3- and 5-slot frames)
-internal enum PuzzleDisplaySize { One, Two, Three, Five }
+internal enum PuzzleDisplaySize { One, Two, Three, Five, StaticOne, StaticFour, StaticFive }
 
 // The game's split-flap image display.
-[PuzzleInfo("The game's split-flap image display. A Peg Board can use it as its answer (Answer From). When the puzzle starts it takes random pictures and goes blank when it stops, unless Random On Start is unticked.")]
+[PuzzleInfo("Display a tile")]
 [AddComponentMenu("")]   // hidden from Add Component: comes from the prefab
 public class PuzzleDisplay : MonoBehaviour {
-    [Tooltip("How many flaps the frame has: 1, 2, 3 or 5. Each flap shows its own picture, numbered from the left (flap 1 is the far left). A Peg Board picks which flap each of its slots follows. Ignored when Copy Display is set: a copy always has the size of the display it follows.")]
+    [Tooltip("The frame: 1, 2, 3 or 5 flaps, or a Static one (One, Four or Five): a fixed frame with a peg tile stuck into it that can never be picked up. A static frame doesn't flip: its pictures change at once. Four has four tiles. Everything else works the same. Each flap shows its own picture, numbered from the left (flap 1 is the far left). A Peg Board picks which flap each of its slots follows. With Copy Display set, only the frames with as many flaps as the display it follows are offered (One or Static One, Five or Static Five).")]
     [SerializeField] private PuzzleDisplaySize size = PuzzleDisplaySize.One;
 
-    [Tooltip("On (the default): when the puzzle starts, each flap takes a random Peg Tile and the display goes blank when the puzzle stops. Off: the display is left alone, and only SetImage / Clear change it. A display that copies another ignores this.")]
+    [Tooltip("Static frames only (a copy of one too): show the little marker at the start of the frame. Off by default.")]
+    [SerializeField] private bool startMarker = false;
+
+    [Tooltip("On (the default): when the puzzle starts, each flap takes a random Peg Tile. Off: the display takes no tile, and only SetImage / Randomize change it. A display that copies another ignores this.")]
     [SerializeField] private bool randomOnStart = true;
+
+    [Tooltip("On (the default): the display goes blank when the puzzle stops. Off: it keeps its picture, and (with Random On Start on) takes its random picture when the puzzle loads, before any start, so a static panel is filled in. A display that copies another ignores this.")]
+    [SerializeField] private bool clearOnStop = true;
 
     [Tooltip("Optional. Always shows whatever the other display shows, with the same flip. It doesn't take a tile of its own.")]
     [SerializeField] private PuzzleDisplay copyDisplay;
@@ -36,7 +42,7 @@ public class PuzzleDisplay : MonoBehaviour {
     public PuzzleImageSet ImageSet => PuzzleImageSet.A;
 
     // Read-only for scripts: how many flaps the display has (1, 2, 3 or 5)
-    public int FlapCount => size == PuzzleDisplaySize.Two ? 2 : size == PuzzleDisplaySize.Three ? 3 : size == PuzzleDisplaySize.Five ? 5 : 1;
+    public int FlapCount => size == PuzzleDisplaySize.Two ? 2 : size == PuzzleDisplaySize.Three ? 3 : size == PuzzleDisplaySize.StaticFour ? 4 : size == PuzzleDisplaySize.Five || size == PuzzleDisplaySize.StaticFive ? 5 : 1;
 
     // Read-only for scripts: the set shown on a flap (1 is the far left)
     public PuzzleImageSet GetImageSet(int flap) { return PuzzleImageSet.A; }
@@ -46,6 +52,9 @@ public class PuzzleDisplay : MonoBehaviour {
 
     // Host only. As above, and switches the flap to another of the game's sets (not Custom).
     public void SetImage(int flap, PuzzleImageSet set, int image) { }
+
+    // Host only. This display's flaps flip to new random pictures from the puzzle's Peg Tiles, leaving out the pictures the puzzle's other displays show now (never the same tile twice). Works whether or not the puzzle is running. A display with Copy Display set does nothing.
+    public void Randomize() { }
 
     // Host only. Every flap goes blank.
     public void Clear() { }

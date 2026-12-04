@@ -13,7 +13,7 @@ namespace BigPuzzleSDK {
 public enum PuzzleImageSet { A, B, C, D, Scout, Circle, Pontiff, Camo, LargeA, Custom }
 
 // How many flaps a display has (the game's 1-, 2-, 3- and 5-slot frames). Same names, same order as the Unity SDK.
-internal enum PuzzleDisplaySize { One, Two, Three, Five }
+internal enum PuzzleDisplaySize { One, Two, Three, Five, StaticOne, StaticFour, StaticFive }
 
 // Runtime (mod) version of the SDK's PuzzleDisplay: copies a vanilla split-flap display into
 // place and lets code or Inspector events choose which image it shows. The game's own
@@ -43,13 +43,22 @@ public class PuzzleDisplay : MonoBehaviour {
     // Optional: shows exactly what this other display shows (same picture, set and flip), on every PC.
     private PuzzleDisplay copyDisplay;
 
-    // Whether the puzzle deals this display random pictures on start and blanks it on stop. Stays true for packs from older SDK builds
+    // Whether the puzzle deals this display random pictures on start. Stays true for packs from older SDK builds
     // (the loader only sets fields a pack has).
     private bool randomOnStart = true;
     internal bool RandomOnStart { get { return randomOnStart; } }
 
+    // Whether the puzzle blanks this display when it stops (also true for packs from older SDK builds)
+    private bool clearOnStop = true;
+    internal bool ClearOnStop { get { return clearOnStop; } }
+
     // How many flaps (1, 2, 3 or 5)
     internal PuzzleDisplaySize size = PuzzleDisplaySize.One;
+
+    // The fixed (non-flipping) frames: a picture on a peg tile stuck into the frame
+    internal static bool IsStatic(PuzzleDisplaySize s) { return s == PuzzleDisplaySize.StaticOne || s == PuzzleDisplaySize.StaticFour || s == PuzzleDisplaySize.StaticFive; }
+
+    private bool startMarker;   // set in the Inspector (filled in by the loader): show the frame's start marker (static frames only)
 
     private Flap[] flaps = new Flap[0];
     private bool followLoopLogged;   // a Copy Display loop has been reported
@@ -59,6 +68,8 @@ public class PuzzleDisplay : MonoBehaviour {
             case PuzzleDisplaySize.Two: return 2;
             case PuzzleDisplaySize.Three: return 3;
             case PuzzleDisplaySize.Five: return 5;
+            case PuzzleDisplaySize.StaticFour: return 4;   // the game fills only three of the four-slot frame's places; the fourth tile is added
+            case PuzzleDisplaySize.StaticFive: return 5;
             default: return 1;
         }
     }
@@ -73,6 +84,28 @@ public class PuzzleDisplay : MonoBehaviour {
                 cur = cur.copyDisplay;
             }
             return FlapsOf(size);   // a loop of copies: it stays blank anyway
+        }
+    }
+
+    // The display this one finally copies through any chain of copies (itself when it copies nothing, or when the copies loop):
+    // a copy is built the same as it, so a static source makes a static copy of the same size
+    internal PuzzleDisplay Source {
+        get {
+            PuzzleDisplay cur = this;
+            for (int hops = 0; cur != null && hops < 8; hops++) {
+                if (cur.copyDisplay == null) return cur;
+                cur = cur.copyDisplay;
+            }
+            return this;
+        }
+    }
+
+    // The frame this display is built as: its own Size, except a copy whose Size has a different number of flaps than the display
+    // it copies (e.g. an old pack) takes that display's frame. A copy of a One can be a Static One, a copy of a Five a Static Five.
+    internal PuzzleDisplaySize FrameSize {
+        get {
+            if (copyDisplay == null) return size;
+            return FlapsOf(size) == ConfiguredFlaps ? size : Source.size;
         }
     }
 
@@ -113,6 +146,10 @@ public class PuzzleDisplay : MonoBehaviour {
         if (set == PuzzleImageSet.Custom) { BigPuzzleSDK.Plugin.log.LogWarning($"[PuzzleDisplay] '{name}': a script cannot choose the Custom set."); return; }
         flaps[flap - 1].SetSetAndImage(set, image);
     }
+
+    // Host only. This display's flaps flip to new random pictures from the puzzle's Peg Tiles, leaving out the pictures the puzzle's
+    // other displays show now (never the same tile twice). Works whether or not the puzzle is running. A display that copies another does nothing.
+    public void Randomize() { PuzzlePile.DealDisplay(this); }
 
     // Host only. Every flap goes blank.
     public void Clear() { ShowBlank(); }
@@ -192,6 +229,7 @@ public class PuzzleDisplay : MonoBehaviour {
     internal void SetupDisplay() {
         var log = BigPuzzleSDK.Plugin.log;
         int wanted = ConfiguredFlaps;
+        if (IsStatic(FrameSize)) { SetupStatic(); return; }
 
         // The 1-slot frame sets the size: the bigger frames sit at a bigger scale in the game, so they are brought to the
         // same world scale as the 1-slot one (0.7), or the flaps would come out too large
@@ -251,6 +289,87 @@ public class PuzzleDisplay : MonoBehaviour {
         }
     }
 
+    // The game's fixed frames ("MasterSequenceFixed<n>Slot"): a frame with peg tiles stuck into it that can never be picked up.
+    // Each tile is one flap, numbered from the first MasterSequenceTile; the picture changes at once (no flip).
+    private void SetupStatic() {
+        var log = BigPuzzleSDK.Plugin.log;
+        PuzzleDisplaySize kind = FrameSize;   // a copy can be a different frame with as many flaps as its source
+        string[] paths = kind == PuzzleDisplaySize.StaticOne ? GameRefs.Display.StaticOnePaths : kind == PuzzleDisplaySize.StaticFour ? GameRefs.Display.StaticFourPaths : GameRefs.Display.StaticFivePaths;
+        string wantedName = kind == PuzzleDisplaySize.StaticOne ? "MasterSequenceFixed1Slot" : kind == PuzzleDisplaySize.StaticFour ? "MasterSequenceFixed3Slot" : "MasterSequenceFixed5Slot";
+        GameObject template = Templates.Find(paths);
+        if (template == null) {
+            foreach (UnityEngine.Object obj in Resources.FindObjectsOfTypeAll(Il2CppType.Of<PegTileRenderer>())) {
+                PegTileRenderer candidate = obj != null ? obj.TryCast<PegTileRenderer>() : null;
+                if (candidate == null || !candidate.gameObject.scene.IsValid()) continue;
+                Transform frame = candidate.transform.parent != null ? candidate.transform.parent.parent : null;   // pegtile < MasterSequenceTile < frame
+                if (frame == null || (frame.name != wantedName && !frame.name.StartsWith(wantedName + " ("))) continue;
+                string path = Templates.FullPath(frame);
+                if (path.Contains("BigPuzzleSDK") || path.Contains(CopyName)) continue;
+                template = frame.gameObject;
+                break;
+            }
+            Templates.FoundBySearch(null, null, paths[0], template);
+        }
+        if (template == null) {
+            log.LogWarning($"[PuzzleDisplay] No vanilla '{wantedName}' is loaded, so '{name}' has nothing to copy.");
+            return;
+        }
+
+        GameObject copy = CloneFrame(template, 0f, template.transform.lossyScale);
+
+        Renderer placeholder = GetComponent<Renderer>();
+        if (placeholder != null) placeholder.enabled = false;
+        Collider placeholderCollider = GetComponent<Collider>();
+        if (placeholderCollider != null) placeholderCollider.enabled = false;
+
+        // The tiles, in order: "MasterSequenceTile", "MasterSequenceTile (1)", ...
+        var tiles = new List<KeyValuePair<int, PegTileRenderer>>();
+        for (int i = 0; i < copy.transform.childCount; i++) {
+            Transform child = copy.transform.GetChild(i);
+            if (child == null || !child.name.StartsWith("MasterSequenceTile")) continue;
+            PegTileRenderer face = child.GetComponentInChildren<PegTileRenderer>(true);
+            if (face == null) continue;
+            int number = 0;
+            int open = child.name.IndexOf('(');
+            if (open >= 0) int.TryParse(child.name.Substring(open + 1).TrimEnd(')'), out number);
+            tiles.Add(new KeyValuePair<int, PegTileRenderer>(number, face));
+        }
+        tiles.Sort((a, b) => a.Key.CompareTo(b.Key));
+        // The game only fills three of the four-slot frame's places: one more tile, the same distance on from the last two
+        if (kind == PuzzleDisplaySize.StaticFour && tiles.Count == 3) {
+            Transform last = tiles[2].Value.transform.parent, before = tiles[1].Value.transform.parent;
+            if (last != null && before != null && last.parent != null) {
+                GameObject extra = UnityEngine.Object.Instantiate(last.gameObject, last.parent);
+                extra.name = "MasterSequenceTile (3)";
+                extra.transform.localPosition = last.localPosition * 2f - before.localPosition;
+                extra.transform.localRotation = last.localRotation;
+                extra.transform.localScale = last.localScale;
+                extra.SetActive(true);
+                PegTileRenderer extraFace = extra.GetComponentInChildren<PegTileRenderer>(true);
+                if (extraFace != null) tiles.Add(new KeyValuePair<int, PegTileRenderer>(3, extraFace));
+            }
+        }
+        // The little marker at the start of the frame: off unless the creator ticked Start Marker
+        for (int i = 0; i < copy.transform.childCount; i++) {
+            Transform child = copy.transform.GetChild(i);
+            if (child != null && child.name == "StartMarker") child.gameObject.SetActive(startMarker);
+        }
+        int wanted = FlapsOf(kind);
+        if (tiles.Count != wanted) log.LogWarning($"[PuzzleDisplay] '{name}' wanted {wanted} flap(s) but the frame has {tiles.Count} tile(s).");
+        int count = Math.Min(wanted, tiles.Count);
+        if (count == 0) { log.LogWarning($"[PuzzleDisplay] The copy for '{name}' has no tiles."); return; }
+
+        flaps = new Flap[count];
+        for (int i = 0; i < count; i++) {
+            var flap = new Flap(this, i, null, tiles[i].Value);
+            flaps[i] = flap;
+            flap.ApplyImageSet("before wake-up");
+            string label = name + (count > 1 ? " flap " + (i + 1) : "");
+            flap.sync = new SyncedValue(transform, "display " + label);   // same network ids as the flipping displays
+            flap.syncSet = new SyncedValue(transform, "display set " + label);
+        }
+    }
+
     // One copy of a frame under this object, at the given world scale. 'offset' moves it sideways (in metres) when several single frames make a row.
     private GameObject CloneFrame(GameObject template, float offset, Vector3 templateScale) {
 
@@ -284,16 +403,20 @@ public class PuzzleDisplay : MonoBehaviour {
 
     // Which of the game's tile pictures is image number 'image' of a set. The game works this
     // out on its split-flap displays, so one is borrowed for the lookup and put back as it was.
+    private static SplitFlapGlyph lookupGlyph;
     internal static PropGroup GroupFor(PuzzleImageSet set, int image) {
         if (image <= 0) return Enum.TryParse("PegTileBlank", out PropGroup blank) ? blank : default;
         if (set == PuzzleImageSet.Custom) set = PuzzleImageSet.A;   // custom sheets use set A's slots
         SplitFlapGlyph glyph = null;
         foreach (PuzzleDisplay display in all) if (display != null && display.AnyGlyph != null) { glyph = display.AnyGlyph; break; }
-        if (glyph == null)
+        if (glyph == null && lookupGlyph != null) glyph = lookupGlyph;   // fixed frames have no glyph of their own: borrow one of the game's
+        if (glyph == null) {
             foreach (UnityEngine.Object obj in Resources.FindObjectsOfTypeAll(Il2CppType.Of<SplitFlapGlyph>())) {
                 glyph = obj.TryCast<SplitFlapGlyph>();
                 if (glyph != null) break;
             }
+            lookupGlyph = glyph;
+        }
         if (glyph == null || !Enum.TryParse("PegTileSet" + set, out PegTileSet wanted)) return default;
         PegTileSet before = glyph.tileSet;
         try {
@@ -442,7 +565,9 @@ public class PuzzleDisplay : MonoBehaviour {
     private sealed class Flap {
         private readonly PuzzleDisplay owner;
         private readonly int index;
-        internal readonly SplitFlapGlyph glyph;
+        internal readonly SplitFlapGlyph glyph;      // null on a fixed frame
+        internal readonly PegTileRenderer face;      // the peg tile's picture on a fixed frame
+        private float nextReapply;
 
         internal int image;               // number of the image being shown (or flipped towards); 0 is blank
         internal PuzzleImageSet imageSet; // which of the game's image sets to show
@@ -461,8 +586,18 @@ public class PuzzleDisplay : MonoBehaviour {
         private bool applyingFromHost;
         private bool mirroring;           // this flap is copying another right now (so SetImage is allowed)
 
-        internal Flap(PuzzleDisplay owner, int index, SplitFlapGlyph glyph) {
-            this.owner = owner; this.index = index; this.glyph = glyph;
+        internal Flap(PuzzleDisplay owner, int index, SplitFlapGlyph glyph, PegTileRenderer face = null) {
+            this.owner = owner; this.index = index; this.glyph = glyph; this.face = face;
+        }
+
+        // A fixed frame: draw the picture on the stuck-in tile at once
+        private void ShowStatic(int number) {
+            try {
+                ApplyDataSet();
+                face.SetAndRefresh(PuzzleDisplay.GroupFor(imageSet, number));
+            } catch (Exception ex) {
+                BigPuzzleSDK.Plugin.log.LogWarning($"[PuzzleDisplay] '{Label}' could not show image {number}: {ex.GetType().Name}: {ex.Message}");
+            }
         }
 
         private string Label { get { return owner.name + (owner.flaps.Length > 1 ? " flap " + (index + 1) : ""); } }
@@ -473,6 +608,7 @@ public class PuzzleDisplay : MonoBehaviour {
             setApplied = true;
             appliedSet = imageSet;
             ApplyDataSet();
+            if (glyph == null) return;   // a fixed frame has no set of its own: the picture is looked up when it is drawn
 
             string setName = "PegTileSet" + (imageSet == PuzzleImageSet.Custom ? PuzzleImageSet.A : imageSet);   // a custom set borrows set A's slots
             PegTileSet before = glyph.tileSet;
@@ -487,6 +623,17 @@ public class PuzzleDisplay : MonoBehaviour {
         private void ApplyDataSet() {
             var log = BigPuzzleSDK.Plugin.log;
             try {
+                if (glyph == null) {   // a fixed frame: the tile's own artwork table
+                    if (face == null) return;
+                    if (originalData == null) originalData = face.pegTileDataSet;
+                    PegTileDataSet tileWanted = originalData;
+                    if (imageSet == PuzzleImageSet.Custom && customSheet != null) {
+                        if (customData == null) customData = BuildCustomData(originalData, customSheet, owner.name);
+                        if (customData != null) tileWanted = customData;
+                    }
+                    if (tileWanted != null && (face.pegTileDataSet == null || face.pegTileDataSet.Pointer != tileWanted.Pointer)) face.pegTileDataSet = tileWanted;
+                    return;
+                }
                 if (originalData == null) originalData = glyph.pegTileDataSet;
 
                 PegTileDataSet wanted = originalData;
@@ -533,6 +680,8 @@ public class PuzzleDisplay : MonoBehaviour {
         // Notices when 'image' or 'imageSet' was changed directly and passes it on
         internal void Tick() {
             SyncImageSet();
+            // A fixed frame has no flip to finish: draw its picture again now and then, in case the game's own scripts reset the tile
+            if (glyph == null && appliedImage >= 0 && Time.time >= nextReapply) { nextReapply = Time.time + 1f; ShowStatic(appliedImage); }
 
             // A display that copies another follows it on every PC; nothing is sent over the network for it
             if (owner.copyDisplay != null) { Mirror(); return; }
@@ -554,7 +703,7 @@ public class PuzzleDisplay : MonoBehaviour {
             int count = 0;
             try {
                 for (int i = 0; i < 64; i++) {
-                    PropGroup group = glyph.GetPropGroupByIndex(i);
+                    PropGroup group = glyph != null ? glyph.GetPropGroupByIndex(i) : PuzzleDisplay.GroupFor(imageSet, i);
                     if (group == PropGroup.NoPropGroup || !Enum.IsDefined(typeof(PropGroup), group)) break;
                     count++;
                 }
@@ -573,7 +722,8 @@ public class PuzzleDisplay : MonoBehaviour {
             ApplyImageSet("changed");
             CountImages();
             try {
-                glyph.SetFlaps(glyph.currentIndex, glyph.currentIndex); // redraw with the new set
+                if (glyph != null) glyph.SetFlaps(glyph.currentIndex, glyph.currentIndex); // redraw with the new set
+                else ShowStatic(Mathf.Max(appliedImage, 0));
             } catch (Exception ex) {
                 BigPuzzleSDK.Plugin.log.LogWarning($"[PuzzleDisplay] '{Label}' could not redraw after changing set: {ex.GetType().Name}: {ex.Message}");
             }
@@ -592,7 +742,8 @@ public class PuzzleDisplay : MonoBehaviour {
             image = number;
             appliedImage = number;
             try {
-                glyph.SetAimIndex(number);
+                if (glyph != null) glyph.SetAimIndex(number);
+                else ShowStatic(number);
             } catch (Exception ex) {
                 BigPuzzleSDK.Plugin.log.LogWarning($"[PuzzleDisplay] '{Label}' could not show image {number}: {ex.GetType().Name}: {ex.Message}");
             }

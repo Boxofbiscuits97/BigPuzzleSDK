@@ -27,12 +27,14 @@ internal static class GameMaterials {
     // a Game Material that paints gets a copy with the game's vertex colours and UVs (GameMaterialLooks.Paint).
     // The loader calls it before it adds any of the game's objects to the puzzle.
     internal static void ApplyTo(GameObject root) {
+        var surfaces = new List<(Renderer renderer, GameMaterialType type)>();
         foreach (Component c in root.GetComponentsInChildren(Il2CppType.Of<Renderer>(), true)) {
             Renderer r = c.TryCast<Renderer>();
             if (r == null) continue;
+            if (r.GetComponent<PuzzleVanillaObject>() != null && r.GetComponent<MeshFilter>() == null) continue;   // a vanilla object's materials are applied once its mesh is built
             var mats = r.sharedMaterials;
             var paints = new GameMaterialLooks.SubmeshPaint[mats.Length];
-            bool swapped = false, painted = false;
+            bool swapped = false, painted = false, surfaceNoted = false;
             for (int i = 0; i < mats.Length; i++) {
                 if (!GameMaterialLooks.TryGetType(mats[i], out GameMaterialType type)) continue;
                 GameMaterialLook look = GameMaterialLooks.Of(type);
@@ -47,11 +49,13 @@ internal static class GameMaterials {
                 }
                 mats[i] = game;
                 swapped = true;
+                if (!surfaceNoted) { surfaces.Add((r, type)); surfaceNoted = true; }   // the first Game Material decides what the surface sounds like
             }
             if (!swapped) continue;
             if (painted && !PaintMesh(r, paints)) continue;
             r.sharedMaterials = mats;
         }
+        PuzzleSurfaceMaterial.AutoApply(surfaces);
     }
 
     // Gives the renderer a painted copy of its mesh. False (and a warning) when the mesh can't be painted.

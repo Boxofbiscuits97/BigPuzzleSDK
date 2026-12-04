@@ -52,6 +52,17 @@ namespace BigPuzzleSDK {
             public const string ExactPathTwo = "LandmarksPlayerCount4/Contents/SilentGauntlet 4Player/Positioner/Level0/GauntletChamber00PegBoard/4Player/Peg0/MasterSequenceSplitFlap2Slot";
             public const string ExactPathThree = "LandmarksPlayerCount4/Contents/SilentGauntlet 4Player/Positioner/Level0/GauntletChamber00PegBoard/3Player/Peg0/MasterSequenceSplitFlap3Slot";
             public const string ExactPathFive = "LandmarksPlayerCountAny/TellerWindow/Positioner/MasterSequenceSplitFlap5Slot";
+            // The fixed frames (a peg tile stuck into a frame). The first path is tried first, then the others (all are in every lobby)
+            public static readonly string[] StaticOnePaths = {
+                "LandmarksPlayerCountAny/BlindfoldFishTrap/Positioner/Peg2/MasterSequenceFixed1Slot",
+                "LandmarksPlayerCountAny/OpticalTelegraph/Positioner/RemoteStation4/MasterSequenceFixed1Slot",
+                "LandmarksPlayerCountAny/PoetAndPontiff/Positioner/PoetBuilding/PontiffHandles Sequence Tiles/Pontiff Handle/MasterSequenceFixed1Slot" };
+            public static readonly string[] StaticFourPaths = {
+                "LandmarksPlayerCountAny/TileThief/Positioner/Pegtile Stuff/MasterSequenceFixed3Slot" };
+            public static readonly string[] StaticFivePaths = {
+                "LandmarksPlayerCountAny/Carousel/Positioner/Arriving/MasterSequenceFixed5Slot",
+                "LandmarksPlayerCountAny/PoetAndPreist/Positioner/PoetBuilding/MasterSequenceFixed5Slot",
+                "LandmarksPlayerCountAny/PoetAndPontiff/Positioner/PoetBuilding/MasterSequenceFixed5Slot" };
         }
 
         // ---- Door ----
@@ -75,10 +86,15 @@ namespace BigPuzzleSDK {
         internal static class GourdPlinth {
             public const string ExactPath = "LandmarksNonChallenge/OverflowMonument/Positioner/GourdPlinth X13/Monuments/pivot/GourdPlinth X1";
             public const string TemplatePrefix = "GourdPlinth X";
+            // The game's towers with several slots (the active tower mesh is the one that matches)
+            public const string FourPath = "LandmarksNonChallenge/IntroPavilion/Positioner/GourdMonument X4";
+            public const string FivePath = "LandmarksNonChallenge/Lookouts/Lookout_YellowZigzag/RoofStuff/GourdPlinth X5";
+            public const string SixPath = "LandmarksPlayerCount4/Contents/BlackTower/Positioner/GourdPlinth X6";
+            public const string SixPathTwo = "LandmarksPlayerCount2/Contents/BlackTower PlayerCount2/Positioner/GourdPlinth X6";   // the black tower of a 2 player lobby
             public const string PinName = "GourdPin";
             public const string ButtonedStateName = "flapIsButtonedSystem";
             public const string OpenStateName = "flapIsOpenSystem";
-            public static readonly string[] RemovedComponents = { "PeckEffectGourdMap" };
+            public static readonly string[] RemovedComponents = { "PeckEffectGourdMap", "PropHomeSetter", "PropHomeBlock" };
         }
 
         // ---- GourdVice ----
@@ -144,6 +160,10 @@ namespace BigPuzzleSDK {
                     case PuzzleLightType.Circle: return "TrainLightFlood";
                     case PuzzleLightType.Ring: return "Light_Fluoro_Ring";
                     case PuzzleLightType.Conductor: return "ConductorLight";
+                    case PuzzleLightType.TrainBrake: return "TrainLightBrake_L";
+                    case PuzzleLightType.TrainHead: return "TrainLightHead_R";
+                    case PuzzleLightType.TrainTail: return "TrainLightTail_L";
+                    case PuzzleLightType.LiveSpecial: return "LiveSignal";
                     default: return "Light_Table_Red";
                 }
             }
@@ -154,6 +174,10 @@ namespace BigPuzzleSDK {
                     case PuzzleLightType.Pendant: return "LandmarksNonChallenge/SpawnCourtyardandHubPlatform/Positioner/TeachingArea/Positioner/ObjectsTeaching/Switch/LightSwitch/Light_PendantLamp";
                     case PuzzleLightType.Spotlight_Black: return "LandmarksNonChallenge/SpawnCourtyardandHubPlatform/Positioner/TeachingArea/Positioner/ObjectsTeaching/Light_Spotlight (6)";
                     case PuzzleLightType.Conductor: return "LandmarksPlayerCount4/Contents/ConductorConcert/Positioner/Room_Upper/BasicConductorPanel7/ConductorLight0";
+                    case PuzzleLightType.TrainBrake: return "TrainSystem/TrainNew/TrainCarNew (4)/CarriageBody/CarriageContentsCaboose/TrainLightBrake_L";
+                    case PuzzleLightType.TrainHead: return "TrainSystem/TrainNew/TrainCarNew C(10)/CarriageBody/CarriageContentsFront/TrainLightHead_R";
+                    case PuzzleLightType.TrainTail: return "TrainSystem/TrainNew/TrainCarNew (4)/CarriageBody/CarriageContentsCaboose/TrainLightTail_L";
+                    case PuzzleLightType.LiveSpecial: return LiveSignal.ExactPath;
                     default: return null;   // path not known yet: search
                 }
             }
@@ -175,6 +199,10 @@ namespace BigPuzzleSDK {
                     case PuzzleLightType.Circle: return "CarriageContentsFront/TrainLightFlood";
                     case PuzzleLightType.Ring: return "DoofChamber/Positioner/Lights/RingLight/Light_Fluoro_Ring";
                     case PuzzleLightType.Conductor: return "BasicConductorPanel7/ConductorLight0";
+                    case PuzzleLightType.TrainBrake: return "CarriageContentsCaboose/TrainLightBrake_L";
+                    case PuzzleLightType.TrainHead: return "CarriageContentsFront/TrainLightHead_R";
+                    case PuzzleLightType.TrainTail: return "CarriageContentsCaboose/TrainLightTail_L";
+                    case PuzzleLightType.LiveSpecial: return LiveSignal.PreferredPath;
                     default: return "ObjectsTeaching/Switch/PushButton/Light_Table_Red";
                 }
             }
@@ -403,10 +431,19 @@ namespace BigPuzzleSDK {
                 ["PuzzleIntercom"] = new[] { "LandmarksPlayerCount4/Contents/RingRoomChallenge/Positioner/RingRoomChamber/PlayerCountToggledContents/FixedRadio(sending)" },
                 ["PuzzleIntercomSpeaker"] = new[] { "LandmarksPlayerCountAny/SingerAndSelecter/Positioner/Intercoms/Intercom(listening) (2)" },
                 ["PuzzleListeningChair"] = new[] { "LandmarksNonChallenge/SecretZone/Positioner/Listening/ListeningChair" },
+                ["PuzzlePaintSwatch"] = new[] { "LandmarksNonChallenge/Salon_Secret/Positioner/RewardSwatches/SalonSwatch", "LandmarksNonChallenge/SecretZone/Positioner/RewardSwatches/SalonSwatch" },
+                ["PuzzleRadioStation"] = new[] { "LandmarksNonChallenge/PeakMarker/Positioner/FixedRadio" },
                 ["PuzzleDirectionalMic"] = new[] { "LandmarksNonChallenge/SecretZone/Positioner/Listening/DirectionalMic" },
                 ["PuzzleSoundPeg"] = new[] { "LandmarksPlayerCountAny/SingerAndSelecter/Positioner/SelecterBuilding/PegTileSetSpeaker/PegTileProp Speaker" },
                 ["PuzzleSoundPegAnswer"] = new[] { "LandmarksPlayerCountAny/SingerAndSelecter/Positioner/SelecterBuilding/MasterSequenceSpeaker5/MasterSequenceSpeaker" },
                 ["PuzzleNoItemsGate"] = new[] { "LandmarksPlayerCountAny/PoetAndPreist/Positioner/PoetBuilding/BasicTurnstile OneWay - Priest" },
+                ["PuzzleKeyDispenser"] = new[] { "LandmarksNonChallenge/Lookouts/Lookout_RedCone/RoofStuff/BigKeyInStone" },
+                ["PuzzleKeyDispenser Small"] = new[] { "LandmarksPlayerCount3/Contents/BlackTower PlayerCount3/Positioner/BigKeyInStoneEnding" },
+                ["PuzzleKeyDispenser Screw"] = new[] { "LandmarksNonChallenge/OverflowMonument/Positioner/BigKeyInScrew" },
+                ["PuzzleKeyCutter"] = new[] { "LandmarksNonChallenge/CuttingTrails/CuttingTrailRedTower/CuttingTrailStation" },
+                ["PuzzleKeyGoal"] = new[] { "TunnelSystem/TunnelOutlet - Yellow/BigKeyPlinth Tunnels" },
+                ["PuzzleKeyGoal Big"] = new[] { "LandmarksPlayerCount4/Contents/EndingGate/GatePositioner/FirstGate/BigKeyPlinth Ending/keyPlinthX1" },
+                ["PuzzleKeyGoal Big Wall"] = new[] { "LandmarksNonChallenge/SpawnCourtyardandHubPlatform/Positioner/AnimatingParts/Mover" },
                 ["PuzzleNoItemsGate TwoWay"] = new[] { "LandmarksPlayerCountAny/PoetAndPreist/Positioner/PoetBuilding/BasicTurnstile (1)" },
                 ["PuzzleNoItemsGate BlindMask"] = new[] { "LandmarksPlayerCountAny/BlindfoldCatwalk/Positioner/BlindfoldTurnstile" },
                 ["PuzzleTimerSpawner"] = new[] {

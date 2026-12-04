@@ -2,7 +2,7 @@
 // PreviewTable.Generated.cs). Plain C#, no UnityEngine.
 namespace BigPuzzleSDK.GameAssets {
 
-internal enum Kind { VertexColor, Glass, Screen, Plain, PegTileFace, RedTint, Cannonball, Tinted, CorpseHead, CorpseTorso, CorpseLegs, CorpseEye }
+internal enum Kind { VertexColor, Glass, Screen, Plain, PegTileFace, RedTint, Cannonball, Tinted, CorpseHead, CorpseTorso, CorpseLegs, CorpseEye, KeyTinted }
 
 internal struct V3 { public float x, y, z; public V3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; } }
 internal struct Q { public float x, y, z, w; public Q(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; } }
@@ -48,9 +48,16 @@ internal struct TileCell {
 internal static partial class PreviewTable {
     internal static Template Find(string label) {
         foreach (Template t in Templates) if (t.label == label) return t;
+        if (label.StartsWith("PuzzleVanillaObject ")) { foreach (Template t in ObjectTemplates) if (t.label == label) return t; return null; }
+        if (label.StartsWith("PuzzlePaintSwatch Tile")) return FindSwatch(label);
         if (label == "PuzzleBuoyLight Red") return RedBuoy();
         if (label.EndsWith(" NoBase")) return WithoutBase(Find(label.Substring(0, label.Length - " NoBase".Length)));
         return null;
+    }
+
+    // Every model the previews need, the plain objects' too
+    internal static (string, int)[] AllMeshes {
+        get { return System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Distinct(System.Linq.Enumerable.Concat(Meshes, ObjectMeshes))); }
     }
 
     // The buoy light without its pedestal: just the buoy, at the object's own position
@@ -100,10 +107,10 @@ internal static partial class PreviewTable {
             case "D": if (image > 9) return false; sheet = 0; x = 3 + i % 3; y = 3 + i / 3; break;
             case "Scout": if (image > 12) return false; sheet = 0; x = image <= 6 ? 3 : 4; y = 0; break;
             case "Circle": if (image > 9) return false; sheet = 1; x = i % 3; y = i / 3; break;
-            case "Pontiff":
-                if (image > 18) return false;
+            case "Pontiff":   // 36 images: four blocks of 3 x 3 (A top left, B top right, C bottom left, D bottom right)
+                if (image > 36) return false;
                 sheet = 2;
-                if (image <= 9) { x = i % 3; y = i / 3; } else { int j = image - 10; x = 3 + j % 3; y = j / 3; }
+                { int block = i / 9, j = i % 9; x = block % 2 * 3 + j % 3; y = block / 2 * 3 + j / 3; }
                 break;
             case "LargeA":
                 if (image > 18) return false;

@@ -89,12 +89,11 @@ namespace BigPuzzleSDK {
             list.Add(new Entry { key = idHash + pack.hash.Substring(0, VersionChars).ToLowerInvariant(), full = full, name = string.IsNullOrEmpty(pack.name) ? pack.id : pack.name });
         }
 
-        // host = what the host offers; otherwise what a player has (which also counts the built-in tower, as the join check does)
+        // host = what the host offers; otherwise what a player has
         private static List<Entry> Local(bool host) {
             var list = new List<Entry>();
             var seen = new HashSet<string>();
             foreach (PuzzlePack pack in PuzzleLibrary.packs) Add(list, seen, pack);
-            if (!host) Add(list, seen, PuzzleLibrary.builtInTower);
             list.Sort((a, b) => string.CompareOrdinal(a.full, b.full));
             return list;
         }

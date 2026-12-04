@@ -95,7 +95,6 @@ internal static class PuzzleChecks {
             CheckPuzzleType(puzzleSdk, list);
         }
         if (c is PuzzleButton button) CheckHoldButton(button, list);
-        if (c is TowerButton tower) CheckTowerButton(tower, list);
         if (c is PuzzleButtonNHold nhold) {
             string g = new SerializedObject(nhold).FindProperty("group")?.stringValue ?? "";
             PuzzleSDK puzzle = PuzzleOf(nhold);
@@ -149,6 +148,22 @@ internal static class PuzzleChecks {
                 else if (PuzzleOf(source) != PuzzleOf(c)) list.Add($"Copy Display '{source.name}' is in another puzzle, so this display can't follow it.");
             }
         }
+        if (c is PuzzleKeyDispenser) {
+            var so = new SerializedObject(c);
+            SerializedProperty kind = so.FindProperty("keyType");
+            if (kind != null && kind.enumValueIndex == (int)PuzzleKeyType.Normal) {
+                int count = 0;
+                var seen = new HashSet<PuzzleKeyCutter>();
+                PuzzleKeyCutter at = so.FindProperty("firstCutter").objectReferenceValue as PuzzleKeyCutter;
+                while (at != null && seen.Add(at)) {
+                    count++;
+                    SerializedProperty next = new SerializedObject(at).FindProperty("nextCutter");
+                    at = next != null ? next.objectReferenceValue as PuzzleKeyCutter : null;
+                }
+                if (count != 5)
+                    list.Add("A Normal key needs exactly 5 Key Cutters in a row (First Cutter, then each cutter's Next Cutter), but " + count + " are linked. The key won't work unless it is fully cut.");
+            }
+        }
         if (c is PuzzleHook) {
             var so = new SerializedObject(c);
             SerializedProperty hung = so.FindProperty("defaultItem");
@@ -190,8 +205,12 @@ internal static class PuzzleChecks {
             foreach (var pair in sizesOf)
                 list.Add(pair.Value.Count == 3 ? pair.Key : $"In {string.Join(" and ", pair.Value)}-player lobbies: {pair.Key}");
         } else if (type.enumValueIndex == (int)PuzzleType.Tower) {
-            int plinths = sdk.GetComponentsInChildren<PuzzleGourdPlinth>(true).Length;
-            if (plinths < 10) list.Add($"Puzzle Type is Tower, so it needs at least 10 PuzzleGourdPlinths (it has {plinths}).");
+            int plinths = 0;
+            foreach (PuzzleGourdPlinth gp in sdk.GetComponentsInChildren<PuzzleGourdPlinth>(true)) {
+                SerializedProperty sz = new SerializedObject(gp).FindProperty("size");
+                plinths += PuzzleGourdPlinth.SlotsFor(sz != null && sz.propertyType == SerializedPropertyType.Enum ? (PuzzleGourdPlinthSize)sz.enumValueIndex : PuzzleGourdPlinthSize.One);
+            }
+            if (plinths < 10) list.Add($"Puzzle Type is Tower, so it needs at least 10 gourd plinth slots (it has {plinths}).");
         }
     }
 
@@ -339,35 +358,6 @@ internal static class PuzzleChecks {
         // Lights and soundproof walls switched while held should switch back on release
         CheckPair(button, "onPressed", "On Pressed", "onReleased", "On Released", list,
                   o => o is PuzzleLight || o is PuzzleSoundProof);
-    }
-
-    // The plinth list: filled, no gaps or repeats, all in this puzzle, and nothing else opening them
-    private static void CheckTowerButton(TowerButton tower, List<string> list) {
-        SerializedProperty items = new SerializedObject(tower).FindProperty("plinths");
-        if (items == null) return;
-        if (items.arraySize == 0) { list.Add("No plinths in the list, so the button opens nothing."); return; }
-        var seen = new HashSet<Object>();
-        PuzzleSDK puzzle = PuzzleOf(tower);
-        bool empty = false, repeat = false;
-        for (int i = 0; i < items.arraySize; i++) {
-            Object o = items.GetArrayElementAtIndex(i).objectReferenceValue;
-            if (o == null) { empty = true; continue; }
-            if (!seen.Add(o)) repeat = true;
-            if (o is Component pc && puzzle != null && PuzzleOf(pc) != puzzle)
-                list.Add($"{Label(o)} is in another puzzle. A tower button can only open plinths in its own puzzle.");
-        }
-        if (empty) list.Add("The plinth list has empty entries.");
-        if (repeat) list.Add("A plinth is in the list more than once.");
-        if (puzzle != null) {
-            SerializedProperty type = new SerializedObject(puzzle).FindProperty("puzzleType");
-            if (type != null && type.enumValueIndex != (int)PuzzleType.Tower)
-                list.Add("This puzzle's Puzzle Type isn't Tower. Tower buttons are for the gourd tower.");
-        }
-        PuzzleButton hold = tower.GetComponent<PuzzleButton>();
-        if (hold == null) return;
-        foreach (var call in Calls(hold, "onPressed"))
-            if (call.target is PuzzleGourdPlinth && seen.Contains(call.target))
-                list.Add($"The PuzzleButton's On Pressed also opens {Label(call.target)}. Leave it out: the Tower Button opens the plinths.");
     }
 
     // A renderer with Game Materials (BigPuzzleSDK/Materials). In-game the mod paints its mesh for each one
@@ -655,9 +645,21 @@ internal class PuzzleSignEditor : PuzzleComponentEditor {
 // Says where a display's picture comes from
 [CustomEditor(typeof(PuzzleDisplay))]
 internal class PuzzleDisplayEditor : PuzzleComponentEditor {
-    private static readonly int[] FlapTotals = { 1, 2, 3, 5 };
+    private static readonly int[] FlapTotals = { 1, 2, 3, 5, 1, 4, 5 };
     // How many flaps a display's Size has (1, 2, 3 or 5)
     internal static int FlapsOf(SerializedProperty size) => size == null ? 1 : FlapTotals[Mathf.Clamp(size.enumValueIndex, 0, FlapTotals.Length - 1)];
+
+    // The display at the end of a chain of copies (the display itself if it copies nothing, or the copies loop)
+    internal static PuzzleDisplay FinalSource(PuzzleDisplay d) {
+        var seen = new HashSet<PuzzleDisplay>();
+        PuzzleDisplay cur = d;
+        while (cur != null && seen.Add(cur)) {
+            var next = new SerializedObject(cur).FindProperty("copyDisplay")?.objectReferenceValue as PuzzleDisplay;
+            if (next == null) return cur;
+            cur = next;
+        }
+        return d;
+    }
 
     // How many flaps a display really has: its Size, or the size of the display it copies (through any chain of copies)
     internal static int EffectiveFlaps(Object o) {
@@ -677,22 +679,38 @@ internal class PuzzleDisplayEditor : PuzzleComponentEditor {
         serializedObject.Update();
         var source = serializedObject.FindProperty("copyDisplay")?.objectReferenceValue as PuzzleDisplay;
         SerializedProperty sizeProp = serializedObject.FindProperty("size");
-        if (source != null && sizeProp != null) {   // a copy has as many flaps as the display it follows
-            int[] enumIndexOf = { 0, 0, 1, 2, 0, 3 };   // flaps -> Size entry (1, 2, 3, 5)
-            sizeProp.enumValueIndex = enumIndexOf[Mathf.Clamp(EffectiveFlaps(source), 1, 5)];
+        if (source != null && sizeProp != null) {   // a copy is a frame with as many flaps as the display it finally follows (One or Static One, Five or Static Five)
+            int flapsWanted = EffectiveFlaps(source);
+            if (FlapsOf(sizeProp) != flapsWanted) sizeProp.enumValueIndex = new SerializedObject(FinalSource(source)).FindProperty("size").enumValueIndex;
         }
         SerializedProperty it = serializedObject.GetIterator();
         bool enter = true;
         while (it.NextVisible(enter)) {
             enter = false;
-            if (it.propertyPath == "m_Script" || (it.propertyPath == "size" && source != null)) {
+            if (it.propertyPath == "startMarker" && (sizeProp == null || sizeProp.enumValueIndex < 4)) continue;   // only for the static frames (a copy of one has its own)
+            if (it.propertyPath == "copyDisplay") {
+                EditorGUILayout.Space();
+                EditorGUILayout.LabelField("Copy Display", EditorStyles.boldLabel);
+                EditorGUILayout.LabelField("If set, this display will always copy what the other display shows.", EditorStyles.wordWrappedLabel);
+            }
+            if (it.propertyPath == "size" && source != null) {
+                var allowed = new List<int>();
+                for (int k = 0; k < FlapTotals.Length; k++) if (FlapTotals[k] == EffectiveFlaps(source)) allowed.Add(k);
+                var labels = new string[allowed.Count];
+                for (int k = 0; k < labels.Length; k++) labels[k] = it.enumDisplayNames[allowed[k]];
+                int shown = Mathf.Max(0, allowed.IndexOf(it.enumValueIndex));
+                using (new EditorGUI.DisabledScope(allowed.Count < 2)) shown = EditorGUILayout.Popup(it.displayName, shown, labels);
+                it.enumValueIndex = allowed[shown];
+                continue;
+            }
+            if (it.propertyPath == "m_Script" || (source != null && (it.propertyPath == "randomOnStart" || it.propertyPath == "clearOnStop"))) {
                 using (new EditorGUI.DisabledScope(true)) EditorGUILayout.PropertyField(it);
             } else EditorGUILayout.PropertyField(it, true);
         }
         serializedObject.ApplyModifiedProperties();
-        EditorGUILayout.HelpBox(source != null
-            ? $"This display will always display whatever's on {source.name}. Its Size follows {source.name}, so it can copy every flap."
-            : "Each flap takes a different tile from this puzzle each time the puzzle starts. A picture only repeats if the puzzle has more than one tile of it.", MessageType.Info);
+        SerializedProperty clearProp = serializedObject.FindProperty("clearOnStop");
+        if (source == null && sizeProp != null && sizeProp.enumValueIndex >= 4 && clearProp != null && clearProp.boolValue)
+            EditorGUILayout.HelpBox("You probably don't want to clear this on Stop() for a static display", MessageType.Warning);
         PuzzleChecks.DrawHelpBoxes((Component)target);
     }
 }
@@ -892,7 +910,6 @@ internal class PuzzlePresenceSensorEditor : PuzzleComponentEditor {
 [CustomEditor(typeof(PuzzleLight))] internal class PuzzleLightEditor : PuzzleComponentEditor { }
 [CustomEditor(typeof(PuzzleTimer))] internal class PuzzleTimerEditor : PuzzleComponentEditor { }
 [CustomEditor(typeof(PuzzleProgressBar))] internal class PuzzleProgressBarEditor : PuzzleComponentEditor { }
-[CustomEditor(typeof(TowerButton))] internal class TowerButtonEditor : PuzzleComponentEditor { }
 [CustomEditor(typeof(PuzzleButtonNHold))] internal class PuzzleButtonNHoldEditor : PuzzleComponentEditor { }
 // Batch scan
 [CustomEditor(typeof(PuzzleVanillaItem))] internal class PuzzleVanillaItemEditor : Editor {
@@ -921,11 +938,45 @@ internal class PuzzlePresenceSensorEditor : PuzzleComponentEditor {
 [CustomEditor(typeof(PuzzleCountValidator))] internal class PuzzleCountValidatorEditor : PuzzleComponentEditor { }
 [CustomEditor(typeof(PuzzleIntercom))] internal class PuzzleIntercomEditor : PuzzleComponentEditor { }
 [CustomEditor(typeof(PuzzleIntercomSpeaker))] internal class PuzzleIntercomSpeakerEditor : PuzzleComponentEditor { }
+[CustomEditor(typeof(PuzzlePaintSwatch))] internal class PuzzlePaintSwatchEditor : PuzzleComponentEditor { }
+[CustomEditor(typeof(PuzzleRadioStation))] internal class PuzzleRadioStationEditor : PuzzleComponentEditor { }
 [CustomEditor(typeof(PuzzleListeningChair))] internal class PuzzleListeningChairEditor : PuzzleComponentEditor { }
 [CustomEditor(typeof(PuzzleDirectionalMic))] internal class PuzzleDirectionalMicEditor : PuzzleComponentEditor { }
 [CustomEditor(typeof(PuzzleSoundPeg))] internal class PuzzleSoundPegEditor : PuzzleComponentEditor { }
 [CustomEditor(typeof(PuzzleSoundPegAnswer))] internal class PuzzleSoundPegAnswerEditor : PuzzleComponentEditor { }
 [CustomEditor(typeof(PuzzleNoItemsGate))] internal class PuzzleNoItemsGateEditor : PuzzleComponentEditor { }
+// The key colour only matters for the White type
+[CustomEditor(typeof(PuzzleKeyDispenser))] internal class PuzzleKeyDispenserEditor : PuzzleComponentEditor {
+    public override void OnInspectorGUI() {
+        PuzzleChecks.DrawInfo((Component)target);
+        serializedObject.Update();
+        SerializedProperty type = serializedObject.FindProperty("keyType");
+        bool normal = type != null && type.enumValueIndex == (int)PuzzleKeyType.Normal;
+        SerializedProperty holder = serializedObject.FindProperty("holderType");
+        bool big = holder == null || holder.enumValueIndex == (int)PuzzleKeyHolder.Big;
+        var hidden = new System.Collections.Generic.List<string>();
+        if (normal) hidden.Add("keyColor");
+        hidden.Add(normal ? "keyGoal" : "firstCutter");   // a Normal key goes through the cutters; a Big key is already cut and just names its goal
+        if (!big) hidden.Add("baseColor");   // only the big stone has a coloured base
+        DrawPropertiesExcluding(serializedObject, hidden.ToArray());
+        serializedObject.ApplyModifiedProperties();
+        PuzzleChecks.DrawHelpBoxes((Component)target);
+    }
+}
+[CustomEditor(typeof(PuzzleKeyCutter))] internal class PuzzleKeyCutterEditor : PuzzleComponentEditor { }
+// Goal Type only matters for the White key type
+[CustomEditor(typeof(PuzzleKeyGoal))] internal class PuzzleKeyGoalEditor : PuzzleComponentEditor {
+    public override void OnInspectorGUI() {
+        PuzzleChecks.DrawInfo((Component)target);
+        serializedObject.Update();
+        SerializedProperty type = serializedObject.FindProperty("keyType");
+        bool normal = type != null && type.enumValueIndex == (int)PuzzleKeyType.Normal;
+        DrawPropertiesExcluding(serializedObject, normal ? new[] { "goalType" } : new string[0]);
+        serializedObject.ApplyModifiedProperties();
+        PuzzleChecks.DrawHelpBoxes((Component)target);
+    }
+}
+[CustomEditor(typeof(PuzzlePlayerPicker))] internal class PuzzlePlayerPickerEditor : PuzzleComponentEditor { }
 [CustomEditor(typeof(PuzzleTimerSpawner))] internal class PuzzleTimerSpawnerEditor : PuzzleComponentEditor { }
 [CustomEditor(typeof(PuzzleTimerGoal))] internal class PuzzleTimerGoalEditor : PuzzleComponentEditor { }
 [CustomEditor(typeof(PuzzleFireworkLauncher))] internal class PuzzleFireworkLauncherEditor : PuzzleComponentEditor { }
@@ -933,6 +984,7 @@ internal class PuzzlePresenceSensorEditor : PuzzleComponentEditor {
 [CustomEditor(typeof(PuzzleCirclePegBoard))] internal class PuzzleCirclePegBoardEditor : PuzzleComponentEditor { }
 [CustomEditor(typeof(PuzzleRadioDeadZone))] internal class PuzzleRadioDeadZoneEditor : PuzzleComponentEditor { }
 [CustomEditor(typeof(PuzzleReverbZone))] internal class PuzzleReverbZoneEditor : PuzzleComponentEditor { }
+[CustomEditor(typeof(PuzzleSurfaceMaterial))] internal class PuzzleSurfaceMaterialEditor : PuzzleComponentEditor { }
 [CustomEditor(typeof(PuzzleTerrainHole))] internal class PuzzleTerrainHoleEditor : PuzzleComponentEditor { }
 
 }

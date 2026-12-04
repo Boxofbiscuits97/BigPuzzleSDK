@@ -73,11 +73,17 @@ public class PuzzleSDK : MonoBehaviour {
     // Every PC fires this one for itself, so players who join later start the same way.
     private bool spawnEventFired;
     private bool dealt;   // a puzzle with no start switch has dealt its tiles
+    private bool loadDealt;   // the displays with Clear On Stop off have been filled in
     private void Update() {
         // A puzzle with no start switch never "starts": it deals its tiles once, as soon as everything can sync
         if (!dealt && IsHost && !HasStartSwitch(transform) && PuzzlePile.AllReady(transform)) {
             dealt = true;
             PuzzlePile.Deal(transform);
+        }
+        // Displays that keep their picture when the puzzle stops (Clear On Stop off) are filled in at load, before any start
+        if (!loadDealt && IsHost && PuzzlePile.AllReady(transform)) {
+            loadDealt = true;
+            if (HasStartSwitch(transform)) PuzzlePile.DealDisplays(transform, d => !d.ClearOnStop);
         }
         if (spawnEventFired) return;
         spawnEventFired = true;

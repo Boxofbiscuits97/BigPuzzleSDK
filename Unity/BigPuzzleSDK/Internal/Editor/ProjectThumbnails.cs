@@ -117,6 +117,15 @@ public static class ProjectThumbnails {
                 }
                 continue;
             }
+            if (GamePreviews.PlainSwatchColor(c, out Color swatchColor)) {   // the scene's coloured box
+                sdkObjects.Add(c.gameObject);
+                draws.Add(new Draw {
+                    mesh = GamePreviews.BuiltinCube(),
+                    matrix = c.transform.localToWorldMatrix * Matrix4x4.TRS(new Vector3(0f, 0.1f, 0f), Quaternion.identity, new Vector3(0.462f, 0.26f, 0.462f)),
+                    materials = new[] { GamePreviews.SwatchMaterial(swatchColor) },
+                });
+                continue;
+            }
             string label = GamePreviews.LabelFor(c);
             Template template = PreviewTable.Find(label);
             if (template == null || template.parts.Length == 0) continue;

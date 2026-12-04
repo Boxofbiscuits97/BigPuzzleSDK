@@ -7,9 +7,9 @@ using System.Collections.Generic;
 
 namespace BigPuzzleSDK {
 
-public enum PuzzleLightType { TableRed, Pendant, Spotlight_Black, Spotlight_Red, Tube, Circle, Ring, Conductor }
+public enum PuzzleLightType { TableRed, Pendant, Spotlight_Black, Spotlight_Red, Tube, Circle, Ring, Conductor, TrainBrake, TrainHead, TrainTail, LiveSpecial }
 
-// A game lamp (Conductor is the small panel light from the conductor puzzles). Starts off: call TurnOn() from PuzzleSDK.onPuzzleStop to start it on.
+// A game lamp (Conductor is the small panel light from the conductor puzzles; Circle and the Train types are the train's lamps). Starts off: call TurnOn() from PuzzleSDK.onPuzzleStop to start it on.
 [PuzzleInfo("White (#FFFFFF) keeps the lamp's default colour.")]
 [AddComponentMenu("")]   // hidden from Add Component: comes from the prefab
 public class PuzzleLight : MonoBehaviour {

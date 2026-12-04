@@ -19,7 +19,7 @@ public static class BigWalkGameModels {
     private const string DefaultPath = WindowsSteam + @"\steamapps\common\Big Walk\Big Walk_Data\data.unity3d";
     private const string PathPref = "BigPuzzleSDK.GameDataPath";
     private const string AskedKey = "BigPuzzleSDK.AskedForGame";   // per editor session
-    private const string CacheMagic = "BPSDK-GM10";
+    private const string CacheMagic = "BPSDK-GM12";
 
     private static readonly Dictionary<string, Mesh> meshes = new Dictionary<string, Mesh>();
     private static readonly Dictionary<string, Texture2D> textures = new Dictionary<string, Texture2D>();
@@ -160,8 +160,8 @@ public static class BigWalkGameModels {
             EditorUtility.DisplayProgressBar("Big Puzzle SDK", "Opening Big Walk's data...", 0f);
             using (var assets = new GameAssets(game, (what, p) => EditorUtility.DisplayProgressBar("Big Puzzle SDK", what, p * 0.5f))) {
                 int i = 0;
-                int steps = PreviewTable.Meshes.Length + PreviewTable.Slices.Length + Textures.Length;
-                foreach (Slice slice in PreviewTable.Slices) {
+                int steps = PreviewTable.AllMeshes.Length + PreviewTable.AllSlices.Length + Textures.Length;
+                foreach (Slice slice in PreviewTable.AllSlices) {
                     i++;
                     EditorUtility.DisplayProgressBar("Big Puzzle SDK", "Reading model " + slice.name, 0.5f + 0.5f * i / steps);
                     try {
@@ -183,7 +183,7 @@ public static class BigWalkGameModels {
                         problems.Add(texture + ": " + ex.Message);
                     }
                 }
-                foreach (var (name, vertices) in PreviewTable.Meshes) {
+                foreach (var (name, vertices) in PreviewTable.AllMeshes) {
                     i++;
                     EditorUtility.DisplayProgressBar("Big Puzzle SDK", "Reading model " + name, 0.5f + 0.5f * i / steps);
                     try {
@@ -208,7 +208,7 @@ public static class BigWalkGameModels {
         try { WriteCache(info, ripped, rippedTextures); }
         catch (Exception ex) { Debug.LogWarning("[PuzzleSDK] Could not write the game model cache: " + ex.Message); }
         Use(ripped, rippedTextures);
-        int wanted = PreviewTable.Meshes.Length + PreviewTable.Slices.Length;
+        int wanted = PreviewTable.AllMeshes.Length + PreviewTable.AllSlices.Length;
         Debug.Log($"[PuzzleSDK] Read {ripped.Count} of {wanted} game models and {rippedTextures.Count} of {Textures.Length} textures in {(DateTime.Now - started).TotalSeconds:0.0}s.");
         if (problems.Count > 0) Debug.LogWarning("[PuzzleSDK] Some game models had problems:\n  " + string.Join("\n  ", problems));
         return ripped.Count > 0;
@@ -224,9 +224,11 @@ public static class BigWalkGameModels {
                 if (r.ReadString() != CacheMagic) return false;
                 long size = r.ReadInt64();
                 long time = r.ReadInt64();
+                string stamp = r.ReadString();
                 if (game != null) {
                     var info = new FileInfo(game);
                     if (info.Length != size || info.LastWriteTimeUtc.Ticks != time) return false;   // the game was updated
+                    if (stamp != WantedStamp()) return false;   // the SDK wants other models than the cache has (new previews were added)
                 }
                 int count = r.ReadInt32();
                 var list = new List<RippedMesh>(count);
@@ -246,12 +248,23 @@ public static class BigWalkGameModels {
         }
     }
 
+    // Which models and textures the SDK's previews ask for: a cache made for another list is read again from the game
+    private static string WantedStamp() {
+        var sb = new System.Text.StringBuilder();
+        foreach (var (name, vertices) in PreviewTable.AllMeshes) sb.Append(name).Append('#').Append(vertices).Append(';');
+        foreach (Slice slice in PreviewTable.AllSlices) sb.Append(slice.name).Append('|').Append(slice.source).Append('|').Append(slice.firstSubMesh).Append(';');
+        foreach (string texture in Textures) sb.Append(texture).Append(';');
+        using (var md5 = System.Security.Cryptography.MD5.Create())
+            return System.BitConverter.ToString(md5.ComputeHash(System.Text.Encoding.UTF8.GetBytes(sb.ToString())));
+    }
+
     private static void WriteCache(FileInfo game, List<RippedMesh> list, List<RippedTexture> texList) {
         Directory.CreateDirectory(Path.GetDirectoryName(CacheFile));
         using (var w = new BinaryWriter(File.Create(CacheFile))) {
             w.Write(CacheMagic);
             w.Write(game.Length);
             w.Write(game.LastWriteTimeUtc.Ticks);
+            w.Write(WantedStamp());
             w.Write(list.Count);
             foreach (RippedMesh m in list) WriteMesh(w, m);
             w.Write(texList.Count);
@@ -329,7 +342,7 @@ public static class BigWalkGameModels {
     }
 
     // The game's own GPU data (e.g. DXT5) is loaded as is; Unity decodes it
-    private static Texture2D ToUnity(RippedTexture r) {
+    internal static Texture2D ToUnity(RippedTexture r) {
         var tex = new Texture2D(r.width, r.height, (TextureFormat)r.format, Math.Max(1, r.mipCount), false) {
             name = "BigWalk " + r.name, hideFlags = HideFlags.HideAndDontSave,
             wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear,
@@ -344,7 +357,7 @@ public static class BigWalkGameModels {
         return tex;
     }
 
-    private static Mesh ToUnity(RippedMesh r) {
+    internal static Mesh ToUnity(RippedMesh r) {
         var mesh = new Mesh { name = "BigWalk " + r.name, hideFlags = HideFlags.HideAndDontSave };
         int n = r.vertexCount;
         if (n > 65535) mesh.indexFormat = IndexFormat.UInt32;
