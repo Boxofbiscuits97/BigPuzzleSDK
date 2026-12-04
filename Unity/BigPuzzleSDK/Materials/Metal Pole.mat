@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Metal Pole
-  m_Shader: {fileID: 4800000, guid: 7f896a48e30186a95a036eb8b531f380, type: 3}
+  m_Shader: {fileID: 4800000, guid: 132dd3e4d5190a94db5b8ee05ba4fcde, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []

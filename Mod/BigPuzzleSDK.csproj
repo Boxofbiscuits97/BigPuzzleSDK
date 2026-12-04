@@ -36,6 +36,7 @@
         string[] roots = new string[] {
             Path.Combine(appData, "r2modmanPlus-local", "BigWalk", "profiles"),
             Path.Combine(appData, "Thunderstore Mod Manager", "DataFolder", "BigWalk", "profiles"),
+            Path.Combine(appData, "com.kesomannen.gale", "big-walk", "profiles"),
         };
         var profiles = new System.Collections.Generic.List<DirectoryInfo>();
         foreach (string root in roots) {
@@ -53,7 +54,7 @@
     <FindBigWalkInterop>
       <Output TaskParameter="Folder" PropertyName="FoundBigWalkInterop" />
     </FindBigWalkInterop>
-    <Error Condition="'$(FoundBigWalkInterop)' == ''" Text="Could not find Big Walk's BepInEx\interop folder (looked at the Steam default and in the r2modman and Thunderstore app profiles). Run the game once with BepInEx so it makes that folder, then set BigWalkInterop in BigPuzzleSDK.csproj (or build with -p:BigWalkInterop=&quot;path\to\BepInEx\interop&quot;)." />
+    <Error Condition="'$(FoundBigWalkInterop)' == ''" Text="Could not find Big Walk's BepInEx\interop folder (looked at the Steam default and in the r2modman, Thunderstore and Gale app profiles). Run the game once with BepInEx so it makes that folder, then set BigWalkInterop in BigPuzzleSDK.csproj (or build with -p:BigWalkInterop=&quot;path\to\BepInEx\interop&quot;)." />
     <Message Importance="high" Text="Big Walk interop not at the Steam default; using the newest mod manager profile: $(FoundBigWalkInterop)" />
     <ItemGroup>
       <Reference Include="$(FoundBigWalkInterop)\*.dll">
@@ -67,5 +68,22 @@
     <Compile Include="..\Unity\BigPuzzleSDK\Internal\GameMaterialLooks.cs" Link="Shared\GameMaterialLooks.cs" />
     <Compile Include="..\Unity\BigPuzzleSDK\Internal\GlassFrames.cs" Link="Shared\GlassFrames.cs" />
   </ItemGroup>
+
+  <!-- Copy the built mod to the appropriate BepInEx plugins folder using `dotnet build <SLN_FILE> -c Deploy` -->
+  <Target Name="CopyModToPlugins" AfterTargets="Build" Condition="'$(Configuration)' == 'Deploy'">
+    <PropertyGroup>
+      <!-- Use FoundBigWalkInterop if the task ran; otherwise fall back to BigWalkInterop -->
+      <ResolvedInteropDir Condition="'$(FoundBigWalkInterop)' != ''">$(FoundBigWalkInterop)</ResolvedInteropDir>
+      <ResolvedInteropDir Condition="'$(ResolvedInteropDir)' == ''">$(BigWalkInterop)</ResolvedInteropDir>
+
+      <!-- Normalize "...\BepInEx\interop\..\plugins" into "...\BepInEx\plugins" -->
+      <BigWalkPluginsDir>$([System.IO.Path]::GetFullPath('$(ResolvedInteropDir)\..\plugins'))</BigWalkPluginsDir>
+    </PropertyGroup>
+
+    <!-- Only copy if a valid profile folder was actually found -->
+    <Warning Text="Copying $(TargetFileName) to $(BigWalkPluginsDir)" Condition="'$(BigWalkPluginsDir)' != ''" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BigWalkPluginsDir)" SkipUnchangedFiles="true" Condition="'$(BigWalkPluginsDir)' != ''" />
+    <Warning Text="Could not find an active Big Walk BepInEx profile to copy $(TargetFileName)." Condition="'$(BigWalkPluginsDir)' == ''" />
+  </Target>
 
 </Project>
