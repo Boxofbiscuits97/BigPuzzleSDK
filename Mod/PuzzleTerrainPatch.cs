@@ -161,13 +161,60 @@ internal class PatchApplier {
             Vector3 org = t.transform.position, size = t.terrainData.size;
             if (ox + sizeX < org.x || ox > org.x + size.x || oz + sizeZ < org.z || oz > org.z + size.z) continue;
             if (heightsEdited) heightBlocks += ShapeGround(t);
-            if (planes != null) groundDone += PaintGround(t);
+            if (planes != null) { groundDone += PaintGround(t); ClearWetness(t); }
             treesDone += PlaceTrees(t);
         }
         Report = $"ground blocks {groundDone}, height blocks {heightBlocks}, trees placed {treesDone}, game trees removed {removedTrees.Count}";
         if (groundDone == 0 && treesDone == 0 && heightBlocks == 0 && (planes != null || plants.Count > 0 || heightsEdited)) return "the patch is outside every terrain.";
         Plugin.log.LogInfo($"[PuzzleTerrainPatch] '{label}': {Report}");
         return null;
+    }
+
+    // The game's ground is made shiny where its wetness map says it is wet (the map belongs to the old ground, e.g. the shore). Painted
+    // ground should look like dry ground of its kind, so the wetness is faded out under the paint, on a copy of the map for this terrain only
+    private class SavedWetness { public Terrain terrain; public Texture original; public Texture2D copy; }
+    private readonly List<SavedWetness> savedWetness = new List<SavedWetness>();
+
+    private void ClearWetness(Terrain t) {
+        try {
+            var mpb = new MaterialPropertyBlock();
+            t.GetSplatMaterialPropertyBlock(mpb);
+            Texture src = mpb.GetTexture("_StreamControl");
+            if (src == null && t.materialTemplate != null) src = t.materialTemplate.GetTexture("_StreamControl");
+            if (src == null) return;
+            Texture from = src;
+            foreach (SavedWetness w in savedWetness) if (w.terrain == t) { src = w.original; if (w.copy != null) from = w.copy; }   // keep this patch's own earlier fade
+            int W = from.width, H = from.height;
+            Color32[] px = ReadBlock(from, 0, 0, W, H);
+            if (px == null) return;
+            Vector3 org = t.transform.position, size = t.terrainData.size;
+            int x0 = Mathf.Clamp(Mathf.FloorToInt((ox - org.x) / size.x * W) - 1, 0, W - 1), x1 = Mathf.Clamp(Mathf.CeilToInt((ox + sizeX - org.x) / size.x * W) + 1, 0, W - 1);
+            int y0 = Mathf.Clamp(Mathf.FloorToInt((oz - org.z) / size.z * H) - 1, 0, H - 1), y1 = Mathf.Clamp(Mathf.CeilToInt((oz + sizeZ - org.z) / size.z * H) + 1, 0, H - 1);
+            for (int y = y0; y <= y1; y++) {
+                for (int x = x0; x <= x1; x++) {
+                    float u = ((x + 0.5f) / W * size.x + org.x - ox) / sizeX, v = ((y + 0.5f) / H * size.z + org.z - oz) / sizeZ;
+                    if (u < 0f || u > 1f || v < 0f || v > 1f) continue;
+                    float keep = Sample(0, u, v);
+                    if (keep >= 0.999f) continue;
+                    Color32 c = px[y * W + x];
+                    c.r = (byte)(c.r * keep); c.g = (byte)(c.g * keep); c.b = (byte)(c.b * keep); c.a = (byte)(c.a * keep);
+                    px[y * W + x] = c;
+                }
+            }
+            var copy = new Texture2D(W, H, TextureFormat.RGBA32, false, true);
+            var arr = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Color32>(px.Length);
+            for (int i = 0; i < px.Length; i++) arr[i] = px[i];
+            copy.SetPixels32(arr);
+            copy.Apply(false);
+            copy.wrapMode = src.wrapMode; copy.filterMode = src.filterMode;
+            copy.hideFlags = HideFlags.HideAndDontSave;
+            mpb.SetTexture("_StreamControl", copy);
+            t.SetSplatMaterialPropertyBlock(mpb);
+            SavedWetness had = null;
+            foreach (SavedWetness w in savedWetness) if (w.terrain == t) had = w;
+            if (had != null) { if (had.copy != null) UnityEngine.Object.Destroy(had.copy); had.copy = copy; }
+            else savedWetness.Add(new SavedWetness { terrain = t, original = src, copy = copy });
+        } catch (Exception ex) { Plugin.log.LogWarning($"[PuzzleTerrainPatch] '{label}': could not fade the wetness under the paint ({ex.GetType().Name}: {ex.Message})."); }
     }
 
     // ---- shape (the game's ground) ----
@@ -359,6 +406,8 @@ internal class PatchApplier {
         var groundTimer = System.Diagnostics.Stopwatch.StartNew();
         int ground = planes != null ? (baked != null && baked.Length == 16 * res * res ? WriteBaked(nt) : PaintGround(nt)) : 0;
         long groundMs = groundTimer.ElapsedMilliseconds;
+        stage = "Tint";
+        Try("ground tint", () => ApplyTint(nt));
         stage = "PlaceTrees";
         int trees = PlaceTrees(nt);
         Report = $"standalone terrain {sizeX}x{sizeZ} m, ground blocks {ground} ({(baked != null ? "baked" : "blended")}, {groundMs} ms), trees placed {trees}";
@@ -374,6 +423,98 @@ internal class PatchApplier {
         cache.hideFlags = HideFlags.HideAndDontSave;
         return cache;
     }
+
+    // ---- ground tint (standalone) ----
+    // The game colours its ground with two low-resolution tint maps laid over each 1024 m terrain. They can't be used on a small terrain, so this
+    // one gets its own: for each of the game's ground layers, the average tint the game puts on that layer (read once from the game's terrains),
+    // and then each point of this terrain gets the tints of the layers painted there, weighted by how much of each is there
+    private static Color[] layerTint1, layerTint2;
+
+    private static void LearnLayerTints() {
+        if (layerTint1 != null) return;
+        const int MaxLayers = 16;
+        var sum1 = new Vector4[MaxLayers]; var sum2 = new Vector4[MaxLayers]; var cnt = new float[MaxLayers];
+        foreach (Terrain t in Terrain.activeTerrains) {
+            if (t == null || t.terrainData == null || t.name.StartsWith(StandaloneName, StringComparison.Ordinal)) continue;
+            try {
+                var mpb = new MaterialPropertyBlock();
+                t.GetSplatMaterialPropertyBlock(mpb);
+                Texture tex1 = mpb.GetTexture("_GlobalTintTex"), tex2 = mpb.GetTexture("_GlobalTintTex2");
+                if (t.materialTemplate != null) {
+                    if (tex1 == null) tex1 = t.materialTemplate.GetTexture("_GlobalTintTex");
+                    if (tex2 == null) tex2 = t.materialTemplate.GetTexture("_GlobalTintTex2");
+                }
+                if (tex1 == null && tex2 == null) continue;
+                Color32[] a1 = tex1 != null ? ReadBlock(tex1, 0, 0, tex1.width, tex1.height) : null;
+                Color32[] a2 = tex2 != null ? ReadBlock(tex2, 0, 0, tex2.width, tex2.height) : null;
+                TerrainData d = t.terrainData;
+                int W = d.alphamapResolution, L = d.alphamapLayers, texCount = (L + 3) / 4;
+                var maps = new Color32[texCount][];
+                for (int i = 0; i < texCount; i++) { maps[i] = ReadBlock(d.GetAlphamapTexture(i), 0, 0, W, W); if (maps[i] == null) break; }
+                if (maps[texCount - 1] == null) continue;
+                int stride = Mathf.Max(1, W / 256);
+                for (int y = 0; y < W; y += stride) {
+                    for (int x = 0; x < W; x += stride) {
+                        int p = y * W + x;
+                        // only ground above the sea: the wet-sand layer is mostly sea floor, whose tint is near black, not the shore's
+                        if (d.GetInterpolatedHeight((x + 0.5f) / W, (y + 0.5f) / W) + t.transform.position.y < 0.4f) continue;
+                        for (int c = 0; c < L && c < MaxLayers; c++) {
+                            Color32 px = maps[c / 4][p];
+                            float w = ((c & 3) == 0 ? px.r : (c & 3) == 1 ? px.g : (c & 3) == 2 ? px.b : px.a) / 255f;
+                            if (w < 0.5f) continue;
+                            if (a1 != null) { Color32 q = a1[(int)((float)y / W * tex1.height) * tex1.width + (int)((float)x / W * tex1.width)]; sum1[c] += new Vector4(q.r, q.g, q.b, q.a) * (w / 255f); }
+                            if (a2 != null) { Color32 q = a2[(int)((float)y / W * tex2.height) * tex2.width + (int)((float)x / W * tex2.width)]; sum2[c] += new Vector4(q.r, q.g, q.b, q.a) * (w / 255f); }
+                            cnt[c] += w;
+                        }
+                    }
+                }
+            } catch (Exception ex) { Plugin.log.LogWarning($"[PuzzleTerrainPatch] reading the tint of '{t.name}' failed: {ex.GetType().Name}: {ex.Message}"); }
+        }
+        var r1 = new Color[MaxLayers]; var r2 = new Color[MaxLayers];
+        for (int c = 0; c < MaxLayers; c++) {
+            if (cnt[c] >= 20f) { Vector4 a = sum1[c] / cnt[c], b = sum2[c] / cnt[c]; r1[c] = new Color(a.x, a.y, a.z, a.w); r2[c] = new Color(b.x, b.y, b.z, b.w); }
+            else { r1[c] = Color.white; r2[c] = Color.white; }
+        }
+        layerTint1 = r1; layerTint2 = r2;
+    }
+
+    private void ApplyTint(Terrain nt) {
+        LearnLayerTints();
+        TerrainData d = nt.terrainData;
+        int W = d.alphamapResolution, L = d.alphamapLayers, texCount = (L + 3) / 4;
+        var maps = new Color32[texCount][];
+        for (int i = 0; i < texCount; i++) { maps[i] = ReadBlock(d.GetAlphamapTexture(i), 0, 0, W, W); if (maps[i] == null) return; }
+        int S = Mathf.Min(W, 512);
+        var out1 = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Color32>(S * S);
+        var out2 = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Color32>(S * S);
+        for (int y = 0; y < S; y++) {
+            for (int x = 0; x < S; x++) {
+                int p = (y * W / S) * W + (x * W / S);
+                Vector4 a = Vector4.zero, b = Vector4.zero; float total = 0f;
+                for (int c = 0; c < L && c < layerTint1.Length; c++) {
+                    Color32 px = maps[c / 4][p];
+                    float w = ((c & 3) == 0 ? px.r : (c & 3) == 1 ? px.g : (c & 3) == 2 ? px.b : px.a) / 255f;
+                    if (w <= 0f) continue;
+                    a += (Vector4)layerTint1[c] * w; b += (Vector4)layerTint2[c] * w; total += w;
+                }
+                if (total <= 0.0001f) { a = Vector4.one; b = Vector4.one; total = 1f; }
+                a /= total; b /= total;
+                out1[y * S + x] = new Color32((byte)(Mathf.Clamp01(a.x) * 255f + 0.5f), (byte)(Mathf.Clamp01(a.y) * 255f + 0.5f), (byte)(Mathf.Clamp01(a.z) * 255f + 0.5f), (byte)(Mathf.Clamp01(a.w) * 255f + 0.5f));
+                out2[y * S + x] = new Color32((byte)(Mathf.Clamp01(b.x) * 255f + 0.5f), (byte)(Mathf.Clamp01(b.y) * 255f + 0.5f), (byte)(Mathf.Clamp01(b.z) * 255f + 0.5f), (byte)(Mathf.Clamp01(b.w) * 255f + 0.5f));
+            }
+        }
+        var t1 = new Texture2D(S, S, TextureFormat.RGBA32, false, true); t1.SetPixels32(out1); t1.Apply(false);
+        var t2 = new Texture2D(S, S, TextureFormat.RGBA32, false, true); t2.SetPixels32(out2); t2.Apply(false);
+        t1.wrapMode = TextureWrapMode.Clamp; t2.wrapMode = TextureWrapMode.Clamp;
+        t1.hideFlags = HideFlags.HideAndDontSave; t2.hideFlags = HideFlags.HideAndDontSave;
+        tintTextures = new[] { t1, t2 };
+        var mpb = new MaterialPropertyBlock();
+        nt.GetSplatMaterialPropertyBlock(mpb);
+        mpb.SetTexture("_GlobalTintTex", t1);
+        mpb.SetTexture("_GlobalTintTex2", t2);
+        nt.SetSplatMaterialPropertyBlock(mpb);
+    }
+    private Texture2D[] tintTextures;
 
     // ---- ground ----
 
@@ -618,6 +759,7 @@ internal class PatchApplier {
         if (standaloneTerrain != null) { TerrainAudio.Unregister(standaloneTerrain); standaloneTerrain = null; }
         if (standaloneObject != null) { UnityEngine.Object.Destroy(standaloneObject); standaloneObject = null; }
         if (standaloneData != null) { UnityEngine.Object.Destroy(standaloneData); standaloneData = null; }
+        if (tintTextures != null) { foreach (Texture2D tt in tintTextures) if (tt != null) UnityEngine.Object.Destroy(tt); tintTextures = null; }
         foreach (SavedHeights s in savedHeights) if (s.data != null) WriteHeights(s.data, s.x0, s.y0, s.w, s.h, s.values);
         savedHeights.Clear();
         foreach (SavedGround s in savedGround) {
@@ -626,6 +768,18 @@ internal class PatchApplier {
             TerrainAudio.Forget(s.data);
         }
         savedGround.Clear();
+        foreach (SavedWetness w in savedWetness) {
+            try {
+                if (w.terrain != null) {
+                    var mpb = new MaterialPropertyBlock();
+                    w.terrain.GetSplatMaterialPropertyBlock(mpb);
+                    mpb.SetTexture("_StreamControl", w.original);
+                    w.terrain.SetSplatMaterialPropertyBlock(mpb);
+                }
+            } catch (Exception) { }
+            if (w.copy != null) UnityEngine.Object.Destroy(w.copy);
+        }
+        savedWetness.Clear();
 
         var datas = new Dictionary<IntPtr, TerrainData>();
         foreach (var a in addedTrees) if (a.data != null) datas[a.data.Pointer] = a.data;

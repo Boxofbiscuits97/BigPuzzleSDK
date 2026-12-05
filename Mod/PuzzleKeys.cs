@@ -352,7 +352,18 @@ public class PuzzleKeyCutter : PuzzleVanillaCopy {
 
     // Which cut this station makes (0 = the first), and where its arrow points (the next cutter or the key goal)
     internal void Number(int index, Transform aim) {
-        try { if (station != null) station.stationIndex = index; }
+        try {
+            if (station != null) {
+                // move saw
+                station.stationIndex = index;
+                Transform saw = station.cuttingPositioner;
+                if (saw != null) {
+                    Vector3 fwd = station.transform.forward;
+                    float sawAt = Vector3.Dot(saw.position - station.transform.position, fwd);
+                    saw.position += fwd * (station.startPosition + station.gap * index - sawAt);
+                }
+            }
+        }
         catch (Exception ex) { Plugin.log.LogWarning($"[PuzzleKeyCutter] '{name}': could not set its number ({ex.GetType().Name}: {ex.Message})."); }
         if (arrowParent == null) return;
         if (aim == null) { arrowParent.gameObject.SetActive(false); return; }

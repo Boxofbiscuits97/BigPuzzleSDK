@@ -614,7 +614,6 @@ internal static partial class PreviewTable {
             new Part("FixedRadio_microphone_button", 178, new V3(0.709159f, 0.569998f, 0.049078f), new Q(-0.90198f, -0.082828f, -0.199964f, 0.373612f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),   // FixedRadio/FixedRadio_microphone/FixedRadio_microphone_button
             new Part("FixedRadio_speaker", 4563, new V3(0.041004f, 0.490007f, -0.144993f), new Q(-0.704416f, 0.061628f, 0.061628f, 0.704416f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor, Kind.VertexColor, Kind.VertexColor, Kind.VertexColor, Kind.VertexColor, Kind.VertexColor }),   // FixedRadio/FixedRadio_speaker
             new Part("FixedRadio_stand", 4382, new V3(0.060991f, 0.490007f, -0.125012f), new Q(-0.707107f, -0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // FixedRadio/FixedRadio_stand
-            new Part("FixedRadio_stand_side", 3828, new V3(-1.355998f, 0.489994f, -0.124993f), new Q(-0.707107f, -0f, 0f, 0.707107f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor, Kind.VertexColor }),   // FixedRadio/FixedRadio_stand_side
         }),
         new Template("PuzzlePlayerPicker", new V3(1f, 1f, 1f), new Part[] {
             new Part("splitflap_case_3slot", 1518, new V3(0f, 0.5f, 0f), new Q(-0.5f, -0.5f, 0.5f, 0.5f), new V3(1f, 1f, 1f), new[] { Kind.VertexColor }),

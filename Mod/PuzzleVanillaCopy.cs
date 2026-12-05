@@ -191,6 +191,7 @@ public class PuzzleVanillaCopy : MonoBehaviour {
         if (this is PuzzleKeyDispenser keyDispenser) keyDispenser.SetupKeyDispenser(copy);
         if (this is PuzzleKeyCutter keyCutter) keyCutter.SetupKeyCutter(copy);
         if (this is PuzzleKeyGoal keyGoal) keyGoal.SetupKeyGoal(copy);
+        if (this is PuzzleRadioStation radio) { radio.RemoveSideTable(copy); radio.ApplyColor(copy); }
 
         // Grabbable props: kept asleep, with a fixed network id, and cut off from the original's holder
         int propIndex = 0;
@@ -1663,6 +1664,37 @@ public class PuzzlePaintSwatch : PuzzleVanillaCopy {
 // game's radio channel, heard by walkie-talkies (and other fixed radios) in range, like the ones around the map.
 public class PuzzleRadioStation : PuzzleVanillaCopy {
     public PuzzleRadioStation(IntPtr ptr) : base(ptr) { }
+
+    // Remove FixedRadio_stand_side from PuzzleRadioStation
+    internal void RemoveSideTable(GameObject copy) {
+        var doomed = new List<GameObject>();
+        foreach (Component c in copy.GetComponentsInChildren(Il2CppType.Of<Transform>(), true))
+            if (c != null && c.name == "FixedRadio_stand_side") doomed.Add(c.gameObject);
+        foreach (GameObject go in doomed) UnityEngine.Object.DestroyImmediate(go);
+    }
+
+    // Color PuzzleRadioStation
+    internal Color color = new Color(0.365f, 0.275f, 0.204f, 1f);
+    private static readonly Color gameWood = new Color(0.365f, 0.275f, 0.204f, 1f);
+
+    internal void ApplyColor(GameObject copy) {
+        if (Mathf.Abs(color.r - gameWood.r) < 0.004f && Mathf.Abs(color.g - gameWood.g) < 0.004f && Mathf.Abs(color.b - gameWood.b) < 0.004f) return;
+        foreach (Component c in copy.GetComponentsInChildren(Il2CppType.Of<PropertyBlockHelper>(), true)) {
+            PropertyBlockHelper h = c != null ? c.TryCast<PropertyBlockHelper>() : null;
+            if (h == null) continue;
+            try {
+                var cols = h.colorSettings;
+                bool changed = false;
+                for (int i = 0; cols != null && i < cols.Count; i++) {
+                    ColorSetting cs = cols[i];
+                    string prop = cs.propertyName ?? "";
+                    bool microphone = h.targetRenderer != null && h.targetRenderer.name == "FixedRadio_microphone";
+                    if (prop == "_RColor" || (prop == "_TintColor" && microphone)) { cs.color = new Color(color.r, color.g, color.b, cs.color.a); cols[i] = cs; changed = true; }
+                }
+                if (changed) h.Refresh();
+            } catch (Exception ex) { Plugin.log.LogWarning($"[PuzzleRadioStation] '{name}': could not colour '{h.name}' ({ex.GetType().Name}: {ex.Message})."); }
+        }
+    }
 }
 
 // The game's listening chair: sitting in it switches on its HeadSetSystem state, and the studio microphone's
